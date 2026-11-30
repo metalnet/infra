@@ -1,0 +1,51 @@
+# Argo CD AppProject + Application for the read-only observer account.
+# Follows the repo's kube/<area>.yaml convention; destination namespace is created by Argo.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: access
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  # Tighter than the existing apps/minecraft projects: this repo only.
+  sourceRepos:
+    - https://github.com/metalnet/infra.git
+  destinations:
+    - namespace: mnbot-observer
+      server: https://kubernetes.default.svc
+  # The observer bundle creates a Namespace, a ServiceAccount and one cluster-scoped role binding.
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: Secret
+    - group: ""
+      kind: ConfigMap
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: access
+  namespace: argocd
+spec:
+  project: access
+  source:
+    repoURL: https://github.com/metalnet/infra.git
+    path: kube/access
+    targetRevision: HEAD
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: mnbot-observer
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      enabled: true
+    syncOptions:
+      - CreateNamespace=true
