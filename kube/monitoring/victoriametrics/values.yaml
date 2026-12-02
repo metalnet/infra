@@ -103,3 +103,8 @@ kubeScheduler:
           tlsConfig:
             caFile: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
             insecureSkipVerify: true
+
+# Talos etcd is host-level; use the VMStaticScrape instead of chart service discovery.
+kubeEtcd:
+  vmScrape:
+    enabled: false
