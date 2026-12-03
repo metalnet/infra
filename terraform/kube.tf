@@ -152,6 +152,61 @@ data "talos_machine_configuration" "control_machine_config" {
   machine_secrets    = talos_machine_secrets.machine_secrets.machine_secrets
   kubernetes_version = "v${var.kubernetes_version}"
   talos_version      = "v${var.talos_version}"
+
+  # Preserve the live custom Talos settings captured in the sanitized export.
+  config_patches = [<<-EOF
+    version: v1alpha1
+    cluster:
+      etcd:
+        extraArgs:
+          listen-metrics-urls: "http://0.0.0.0:2381"
+    ---
+    apiVersion: v1alpha1
+    kind: KubeNodeConfig
+    labels:
+      node.kubernetes.io/exclude-from-external-load-balancers:
+        $patch: delete
+    taints:
+      node-role.kubernetes.io/control-plane:
+        $patch: delete
+    ---
+    apiVersion: v1alpha1
+    kind: KubeControllerManagerConfig
+    extraArgs:
+      bind-address: 0.0.0.0
+    ---
+    apiVersion: v1alpha1
+    kind: KubeSchedulerConfig
+    extraArgs:
+      bind-address: 0.0.0.0
+    ---
+    apiVersion: v1alpha1
+    kind: Layer2VIPConfig
+    name: "192.168.10.55"
+    link: ens18
+    ---
+    apiVersion: v1alpha1
+    kind: TimeSyncConfig
+    ntp:
+      servers:
+        - time.cloudflare.com
+      useNTS: false
+    ---
+    apiVersion: v1alpha1
+    kind: KernelModuleConfig
+    name: drbd
+    parameters:
+      - usermode_helper=disabled
+    ---
+    apiVersion: v1alpha1
+    kind: KernelModuleConfig
+    name: drbd_transport_tcp
+    ---
+    apiVersion: v1alpha1
+    kind: KernelModuleConfig
+    name: dm-thin-pool
+  EOF
+  ]
 }
 
 resource "talos_machine_configuration_apply" "control_machine_config_apply" {
