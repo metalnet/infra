@@ -7,7 +7,7 @@ spec:
   project: apps
   sources:
   - repoURL: ghcr.io/helmforgedev
-    targetRevision: 2.2.3
+    targetRevision: 2.2.4
     chart: helm/pihole
     helm:
       releaseName: pihole
