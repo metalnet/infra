@@ -269,7 +269,7 @@ resource "helm_release" "argocd" {
   name       = "argocd"
   repository = "https://argoproj.github.io/argo-helm"
   chart      = "argo-cd"
-  version    = "10.20.4"
+  version    = "10.20.6"
   namespace  = kubernetes_namespace_v1.argocd.metadata[0].name
 
   values = [
