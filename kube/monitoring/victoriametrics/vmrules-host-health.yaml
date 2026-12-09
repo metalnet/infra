@@ -1,0 +1,60 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: mnbot-host-health
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: monitoring
+spec:
+  groups:
+    - name: mnbot-host-cpu
+      interval: 1m
+      rules:
+        - alert: HostCpuSaturated
+          expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+          for: 15m
+          labels:
+            severity: warning
+            category: capacity
+          annotations:
+            summary: "{{ $labels.instance }} CPU above 90% for 15m"
+            description: >-
+              CPU on {{ $labels.instance }} has been {{ printf "%.1f" $value }}% for 15 minutes.
+              If this is one of the VMs, find what is running inside it before considering more vCPUs;
+              if the host is saturated, the guests are competing with each other.
+        - alert: HostCpuThrottled
+          expr: avg by (instance) (rate(node_cpu_seconds_total{mode="steal"}[5m])) * 100 > 5
+          for: 15m
+          labels:
+            severity: warning
+            category: capacity
+          annotations:
+            summary: '{{ $labels.instance }} is CPU-throttled ({{ printf "%.1f" $value }}% steal)'
+            description: >-
+              {{ $labels.instance }} is losing {{ printf "%.1f" $value }}% of its vCPU time to steal for 15 minutes.
+              On this cluster that means a Proxmox cpulimit is being hit, or the host has no cores free.
+    - name: mnbot-host-updates
+      interval: 1m
+      rules:
+        - alert: HostAptUpgradesPending
+          expr: sum by (instance) (apt_upgrades_pending) > 0
+          for: 1h
+          labels:
+            severity: warning
+            category: patching
+          annotations:
+            summary: "{{ $value }} apt upgrades pending on {{ $labels.instance }}"
+            description: >-
+              {{ $labels.instance }} has had pending apt upgrades for an hour. Check whether they are
+              security updates before scheduling a window.
+        - alert: HostRebootRequired
+          expr: node_reboot_required == 1
+          for: 1h
+          labels:
+            severity: warning
+            category: patching
+          annotations:
+            summary: "{{ $labels.instance }} needs a reboot to finish updates"
+            description: >-
+              /var/run/reboot-required is present on {{ $labels.instance }}. Plan a window; on this
+              cluster the Proxmox hosts and the router VM each take their guests' network with them.
