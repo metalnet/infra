@@ -1,0 +1,214 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: mnbot-opnsense-firewall
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: monitoring
+spec:
+  groups:
+    - name: mnbot-opnsense-firewall
+      interval: 1m
+      rules:
+        # --- the exporter itself ------------------------------------------------------------
+        # Without this, every rule below stops being evaluated against fresh data and nothing
+        # says so. The exporter is scraped once a minute; five minutes of nothing is a failure.
+        - alert: OpnsenseExporterDown
+          expr: up{job="opnsense-exporter"} == 0
+          for: 5m
+          labels:
+            severity: warning
+            category: observability
+          annotations:
+            summary: "opnsense-exporter is not being scraped"
+            description: >-
+              The exporter has not answered a scrape for 5 minutes. Firewall metrics are stale from
+              here on. Check the pod in `monitoring` and, if it is running, the firewall's reachability
+              from the cluster.
+
+        # A 403 from the OPNsense API (a missing privilege on the API key) or an API error shows
+        # here rather than as a silent gap in the series.
+        - alert: OpnsenseExporterEndpointErrors
+          expr: sum(rate(opnsense_exporter_endpoint_errors_total[5m])) > 0
+          for: 15m
+          labels:
+            severity: warning
+            category: observability
+          annotations:
+            summary: "opnsense-exporter is getting errors from the OPNsense API"
+            description: >-
+              {{ printf "%.2f" $value }} endpoint errors per second for 15 minutes. The usual cause is
+              an API key without the privilege a collector needs (403); the exporter's log names the
+              endpoint.
+
+        # --- maintenance --------------------------------------------------------------------
+        # The firewall's own package list, so this is the same answer System > Firmware gives.
+        - alert: OpnsenseFirmwareUpgradeAvailable
+          expr: opnsense_firmware_upgrade_packages > 0
+          for: 1h
+          labels:
+            severity: info
+            category: patching
+          annotations:
+            summary: '{{ printf "%.0f" $value }} firmware package(s) to install on the firewall'
+            description: >-
+              OPNsense reports {{ printf "%.0f" $value }} upgradable package(s) for an hour. Patch it
+              in a window: the firewall carries the whole network, so treat it like a host reboot.
+
+        # Reboot-required is reported as 1 with the label value "undefined" by this exporter
+        # version, so it is not trustworthy as a rule. The package count above is.
+
+        # --- capacity -----------------------------------------------------------------------
+        - alert: OpnsenseFirewallDiskLow
+          expr: >-
+            opnsense_disk_available_bytes{mountpoint="/"}
+            / opnsense_disk_total_bytes{mountpoint="/"} < 0.15
+          for: 15m
+          labels:
+            severity: warning
+            category: capacity
+          annotations:
+            summary: 'firewall root filesystem {{ printf "%.0f" $value }}% free'
+            description: >-
+              {{ $labels.mountpoint }} on the firewall has {{ printf "%.1f" (mul $value 100) }}% free
+              for 15 minutes. Config backups, logs and the package database live there.
+
+        - alert: OpnsenseFirewallDiskCritical
+          expr: >-
+            opnsense_disk_available_bytes{mountpoint="/"}
+            / opnsense_disk_total_bytes{mountpoint="/"} < 0.08
+          for: 10m
+          labels:
+            severity: critical
+            category: capacity
+          annotations:
+            summary: 'firewall root filesystem {{ printf "%.0f" $value }}% free'
+            description: >-
+              Less than 8% free on the firewall's root filesystem. A full filesystem on OPNsense stops
+              config writes and can drop the firewall into read-only; free space now.
+
+        # The state table filling is how a busy firewall stops passing new connections.
+        - alert: OpnsensePfStatesHigh
+          expr: opnsense_pf_states_current / opnsense_pf_states_limit > 0.8
+          for: 10m
+          labels:
+            severity: warning
+            category: capacity
+          annotations:
+            summary: 'pf state table {{ printf "%.1f" (mul $value 100) }}% full'
+            description: >-
+              {{ printf "%.0f" $value }}% of the firewall's state table is in use for 10 minutes
+              ({{ with printf "%.0f" (mul $value 100) }}{{ . }}{{ end }}%). New connections are dropped
+              when it fills. Usual causes: a scan, a connection flood, or too short a state timeout.
+
+        - alert: OpnsenseInterfaceErrors
+          expr: >-
+            sum by (interface, device) (
+              rate(opnsense_interfaces_input_errors_total[5m])
+              + rate(opnsense_interfaces_output_errors_total[5m])
+            ) > 0.1
+          for: 15m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: '{{ $labels.interface }} ({{ $labels.device }}) on the firewall is erroring'
+            description: >-
+              {{ printf "%.2f" $value }} errors per second on {{ $labels.interface }} for 15 minutes.
+              In a VM this is usually the virtual NIC or its uplink, not the cable.
+
+        - alert: OpnsenseFirewallHighLoad
+          expr: opnsense_system_load5 > 4
+          for: 15m
+          labels:
+            severity: warning
+            category: capacity
+          annotations:
+            summary: 'firewall load {{ printf "%.1f" $value }} (2 vCPU)'
+            description: >-
+              Load average above 4 for 15 minutes on a 2-vCPU firewall. On 2026-12-12 the
+              NetFlow aggregator (`flowd_aggregate`) did this and the whole cluster lost its network
+              path; check `top -a -o cpu` on the firewall before anything else.
+
+        # A restart is worth knowing about because it is the firewall: brief network loss, and
+        # a state table that starts empty.
+        - alert: OpnsenseFirewallRestarted
+          expr: opnsense_system_uptime_seconds < 600
+          for: 5m
+          labels:
+            severity: info
+            category: availability
+          annotations:
+            summary: 'firewall rebooted (up {{ printf "%.0f" $value }}s)'
+            description: >-
+              The firewall has been up for less than 10 minutes. Expected after a patch; otherwise
+              find out why it restarted.
+
+        # --- gateways -----------------------------------------------------------------------
+        # These only produce series when the gateway has monitoring enabled (OPNsense:
+        # Interfaces > Gateways > edit > "Disable Gateway Monitoring" unchecked, which starts
+        # dpinger). With it disabled there is no status, loss or RTT data at all, and these rules
+        # stay silent rather than wrong.
+        - alert: OpnsenseGatewayOffline
+          expr: opnsense_gateways_status == 0
+          for: 2m
+          labels:
+            severity: critical
+            category: network
+          annotations:
+            summary: 'gateway {{ $labels.name }} is offline'
+            description: >-
+              dpinger reports gateway {{ $labels.name }} ({{ $labels.address }}) offline for 2 minutes.
+              With one WAN that means the network has no route out.
+
+        - alert: OpnsenseGatewayDegraded
+          expr: opnsense_gateways_status == 4 or opnsense_gateways_status == 5
+          for: 10m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: 'gateway {{ $labels.name }} is degraded ({{ $value }})'
+            description: >-
+              Gateway {{ $labels.name }} has been in state {{ $value }} (4 = packet loss,
+              5 = latency) for 10 minutes.
+
+        - alert: OpnsenseGatewayPacketLoss
+          expr: opnsense_gateways_loss_percentage > 5
+          for: 10m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: '{{ printf "%.1f" $value }}% packet loss on {{ $labels.name }}'
+            description: >-
+              More than 5% loss to gateway {{ $labels.name }} for 10 minutes.
+
+        # 150ms is a placeholder for a fibre WAN: raise it if the uplink is mobile or satellite.
+        - alert: OpnsenseGatewayHighLatency
+          expr: opnsense_gateways_rtt_milliseconds > 150
+          for: 15m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: '{{ printf "%.0f" $value }}ms RTT to {{ $labels.name }}'
+            description: >-
+              Round-trip time to gateway {{ $labels.name }} above 150 ms for 15 minutes.
+
+        # --- DNS ----------------------------------------------------------------------------
+        # Unbound answers every lookup on the network; a SERVFAIL rate above 5% is the network
+        # failing to resolve, which is felt everywhere.
+        - alert: OpnsenseDnsServfailRate
+          expr: >-
+            sum(rate(opnsense_unbound_dns_answer_rcodes_total{rcode="SERVFAIL"}[5m]))
+            / sum(rate(opnsense_unbound_dns_answer_rcodes_total[5m])) > 0.05
+          for: 15m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: '{{ printf "%.1f" (mul $value 100) }}% of DNS answers are SERVFAIL'
+            description: >-
+              More than 5% of Unbound's answers on the firewall have been SERVFAIL for 15 minutes.
+              Usually an upstream resolver failing, or DNSSEC validation breaking for a domain in use.
