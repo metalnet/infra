@@ -46,6 +46,11 @@ spec:
               value: 0.0.0.0:9130
             - name: UP_PROMETHEUS_INTERVAL
               value: 60s
+            # unpoller defaults to writing to InfluxDB on 127.0.0.1:8086, which does not exist
+            # here: without this it logs a connection error every 30 seconds. Prometheus is the
+            # only output we want.
+            - name: UP_INFLUXDB_DISABLE
+              value: "true"
             - name: UP_UNIFI_DEFAULT_API_KEY
               valueFrom:
                 secretKeyRef:
