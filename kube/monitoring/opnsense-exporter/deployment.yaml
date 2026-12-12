@@ -24,13 +24,34 @@ spec:
       containers:
         - name: opnsense-exporter
           image: ghcr.io/athennamind/opnsense-exporter:0.0.23
+          # A scrape makes one API call per enabled collector, and every call is a php-cgi
+          # request on a 2-vCPU firewall. With all collectors on that is ~25 calls per scrape;
+          # on 2026-12-12 two scrapes a minute cost the firewall 0.6-0.8 cores. Keep only what
+          # node_exporter cannot give us (pf states, firewall counters, gateway health) plus
+          # firmware availability, and let the firewall's own node_exporter cover CPU, memory,
+          # disk and interfaces.
           args:
             - --opnsense.protocol=https
             - --opnsense.address=opnsense.metalnet.org
+            - --opnsense.max-concurrent-requests=4
             - --exporter.instance-label=opnsense
             - --web.listen-address=:8080
             - --log.level=info
             - --log.format=logfmt
+            - --exporter.disable-arp-table
+            - --exporter.disable-cron-table
+            - --exporter.disable-unbound
+            - --exporter.disable-temperature
+            - --exporter.disable-carp
+            - --exporter.disable-memory
+            - --exporter.disable-swap
+            - --exporter.disable-disk
+            - --exporter.disable-system
+            - --exporter.disable-mbuf
+            - --exporter.disable-ipsec
+            - --exporter.disable-openvpn
+            - --exporter.disable-wireguard
+            - --exporter.disable-kea-dhcpv
           env:
             - name: OPNSENSE_EXPORTER_OPS_API_KEY
               valueFrom:
@@ -50,6 +71,7 @@ spec:
               cpu: 10m
               memory: 64Mi
             limits:
+              cpu: 200m
               memory: 256Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -57,15 +79,17 @@ spec:
             capabilities:
               drop:
                 - ALL
+          # Never probe /metrics: every request there triggers a full set of OPNsense API
+          # calls, so an HTTP probe doubles the firewall's load and, with a 1s timeout, killed
+          # a healthy pod (2026-12-12). A TCP check proves the listener is up.
           readinessProbe:
-            httpGet:
-              path: /metrics
+            tcpSocket:
               port: metrics
             initialDelaySeconds: 10
-            periodSeconds: 30
-          livenessProbe:
-            httpGet:
-              path: /metrics
-              port: metrics
-            initialDelaySeconds: 30
             periodSeconds: 60
+          livenessProbe:
+            tcpSocket:
+              port: metrics
+            initialDelaySeconds: 60
+            periodSeconds: 120
+            failureThreshold: 3
