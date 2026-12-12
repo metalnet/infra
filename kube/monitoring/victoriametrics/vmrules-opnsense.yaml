@@ -61,8 +61,8 @@ spec:
         # --- capacity -----------------------------------------------------------------------
         - alert: OpnsenseFirewallDiskLow
           expr: >-
-            opnsense_disk_available_bytes{mountpoint="/"}
-            / opnsense_disk_total_bytes{mountpoint="/"} < 0.15
+            100 * opnsense_disk_available_bytes{mountpoint="/"}
+            / opnsense_disk_total_bytes{mountpoint="/"} < 15
           for: 15m
           labels:
             severity: warning
@@ -70,13 +70,13 @@ spec:
           annotations:
             summary: 'firewall root filesystem {{ printf "%.0f" $value }}% free'
             description: >-
-              {{ $labels.mountpoint }} on the firewall has {{ printf "%.1f" (mul $value 100) }}% free
-              for 15 minutes. Config backups, logs and the package database live there.
+              {{ $labels.mountpoint }} on the firewall has {{ printf "%.0f" $value }}% free for 15
+              minutes. Config backups, logs and the package database live there.
 
         - alert: OpnsenseFirewallDiskCritical
           expr: >-
-            opnsense_disk_available_bytes{mountpoint="/"}
-            / opnsense_disk_total_bytes{mountpoint="/"} < 0.08
+            100 * opnsense_disk_available_bytes{mountpoint="/"}
+            / opnsense_disk_total_bytes{mountpoint="/"} < 8
           for: 10m
           labels:
             severity: critical
@@ -89,17 +89,17 @@ spec:
 
         # The state table filling is how a busy firewall stops passing new connections.
         - alert: OpnsensePfStatesHigh
-          expr: opnsense_pf_states_current / opnsense_pf_states_limit > 0.8
+          expr: 100 * opnsense_pf_states_current / opnsense_pf_states_limit > 80
           for: 10m
           labels:
             severity: warning
             category: capacity
           annotations:
-            summary: 'pf state table {{ printf "%.1f" (mul $value 100) }}% full'
+            summary: 'pf state table {{ printf "%.1f" $value }}% full'
             description: >-
-              {{ printf "%.0f" $value }}% of the firewall's state table is in use for 10 minutes
-              ({{ with printf "%.0f" (mul $value 100) }}{{ . }}{{ end }}%). New connections are dropped
-              when it fills. Usual causes: a scan, a connection flood, or too short a state timeout.
+              {{ printf "%.1f" $value }}% of the firewall's state table is in use for 10 minutes. New
+              connections are dropped when it fills. Usual causes: a scan, a connection flood, or too
+              short a state timeout.
 
         - alert: OpnsenseInterfaceErrors
           expr: >-
@@ -201,14 +201,14 @@ spec:
         # failing to resolve, which is felt everywhere.
         - alert: OpnsenseDnsServfailRate
           expr: >-
-            sum(rate(opnsense_unbound_dns_answer_rcodes_total{rcode="SERVFAIL"}[5m]))
-            / sum(rate(opnsense_unbound_dns_answer_rcodes_total[5m])) > 0.05
+            100 * sum(rate(opnsense_unbound_dns_answer_rcodes_total{rcode="SERVFAIL"}[5m]))
+            / sum(rate(opnsense_unbound_dns_answer_rcodes_total[5m])) > 5
           for: 15m
           labels:
             severity: warning
             category: network
           annotations:
-            summary: '{{ printf "%.1f" (mul $value 100) }}% of DNS answers are SERVFAIL'
+            summary: '{{ printf "%.1f" $value }}% of DNS answers are SERVFAIL'
             description: >-
               More than 5% of Unbound's answers on the firewall have been SERVFAIL for 15 minutes.
               Usually an upstream resolver failing, or DNSSEC validation breaking for a domain in use.
