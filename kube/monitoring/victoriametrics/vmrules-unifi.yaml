@@ -1,0 +1,137 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: mnbot-unifi
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: monitoring
+spec:
+  groups:
+    - name: mnbot-unifi
+      interval: 1m
+      rules:
+        # --- the poller itself --------------------------------------------------------------
+        # unpoller serves /metrics from a cache refreshed every 60s. If it cannot reach the
+        # controller it keeps serving the old snapshot, so "controller_up" and the cache age
+        # together are the honest health signal.
+        - alert: UnifiControllerDown
+          expr: unpoller_controller_up == 0
+          for: 5m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: 'unpoller cannot reach the UniFi controller'
+            description: >-
+              The last poll of {{ $labels.source }} failed. The metrics in this group are from the
+              previous successful poll until this clears.
+
+        - alert: UnifiDataStale
+          expr: unpoller_prometheus_cache_age_seconds > 180
+          for: 10m
+          labels:
+            severity: warning
+            category: observability
+          annotations:
+            summary: 'UniFi data is {{ printf "%.0f" $value }}s old'
+            description: >-
+              The poller has not refreshed its snapshot for over three minutes. Combined with
+              UnifiControllerDown this means the controller is unreachable; on its own it means the
+              poller is stuck.
+
+        # --- the network --------------------------------------------------------------------
+        # Per subsystem (lan/wlan/wan) count of devices the controller reports as disconnected.
+        - alert: UnifiSiteDisconnected
+          expr: sum by (site_name, subsystem) (unpoller_site_disconnected) > 0
+          for: 10m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: '{{ $value }} device(s) disconnected on {{ $labels.subsystem }}'
+            description: >-
+              The controller reports {{ $value }} disconnected device(s) on {{ $labels.subsystem }} in
+              {{ $labels.site_name }} for ten minutes.
+
+        - alert: UnifiDevicesPending
+          expr: sum by (site_name) (unpoller_site_pending) > 0
+          for: 30m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: '{{ $value }} UniFi device(s) pending adoption'
+            description: >-
+              {{ $value }} device(s) have been waiting for adoption in {{ $labels.site_name }} for
+              half an hour.
+
+        # A port that is erroring is a cable, a PoE budget or a failing NIC - cheap to catch early.
+        - alert: UnifiPortErrors
+          expr: >-
+            sum by (name, port_name) (
+              rate(unpoller_device_port_receive_errors_total[5m])
+              + rate(unpoller_device_port_transmit_errors_total[5m])
+            ) > 0.1
+          for: 15m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: '{{ $labels.name }} {{ $labels.port_name }} is erroring'
+            description: >-
+              {{ printf "%.2f" $value }} errors per second on {{ $labels.name }} port
+              {{ $labels.port_name }} for 15 minutes.
+
+        - alert: UnifiDeviceHighCpu
+          expr: 100 * unpoller_device_cpu_utilization_ratio > 90
+          for: 15m
+          labels:
+            severity: warning
+            category: capacity
+          annotations:
+            summary: '{{ $labels.name }} CPU {{ printf "%.0f" $value }}%'
+            description: >-
+              {{ $labels.name }} ({{ $labels.type }}) has been above 90% CPU for 15 minutes. On an
+              AP or switch that usually means a client is flooding it.
+
+        # Uplink latency is measured from the device to its uplink; 100ms is well past healthy
+        # for a wired uplink on a home network.
+        - alert: UnifiUplinkLatency
+          expr: unpoller_device_uplink_latency_seconds > 0.1
+          for: 15m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: '{{ $labels.name }} uplink latency {{ printf "%.0f" $value }}ms'
+            description: >-
+              Uplink latency on {{ $labels.name }} port {{ $labels.port }} has been above 100ms for
+              15 minutes.
+
+        # --- firmware -----------------------------------------------------------------------
+        # Both are informational and fire for an hour before they are worth acting on.
+        - alert: UnifiDeviceUpgradable
+          expr: unpoller_device_upgradable == 1
+          for: 1h
+          labels:
+            severity: info
+            category: patching
+          annotations:
+            summary: '{{ $labels.name }} has a firmware update'
+            description: >-
+              The controller has offered a firmware update for {{ $labels.name }} ({{ $labels.type }})
+              for an hour. Upgrade it in a window: an AP or switch upgrade drops its clients for a
+              minute.
+
+        - alert: UnifiConsoleUpdateAvailable
+          expr: unpoller_controller_update_available == 1
+          for: 1h
+          labels:
+            severity: info
+            category: patching
+          annotations:
+            summary: 'UniFi OS update available for {{ $labels.hostname }}'
+            description: >-
+              The controller console {{ $labels.hostname }} has had an OS update available for an
+              hour. Treat it like the firewall: a console reboot takes the network's management with
+              it for a few minutes.
