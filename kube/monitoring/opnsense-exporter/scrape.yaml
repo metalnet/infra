@@ -10,8 +10,8 @@ spec:
   endpoints:
     - port: metrics
       path: /metrics
-      # Every scrape is ~10 API calls on the firewall (down from ~25 with all collectors on).
-      # Five minutes is plenty for state-table, gateway and firmware data, and the timeout has
-      # to be generous because the export is generated live.
-      interval: 300s
-      scrapeTimeout: 60s
+      # Every scrape is ~13 API calls on the firewall and takes under two seconds; a minute
+      # gives usable resolution without the cost that made 2026-12-12 go wrong (that was two
+      # scrapes a minute at 25 calls, on a firewall already busy with flowd_aggregate).
+      interval: 60s
+      scrapeTimeout: 30s
