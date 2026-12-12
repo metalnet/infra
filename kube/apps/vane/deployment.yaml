@@ -39,10 +39,18 @@ spec:
             # configuration and the app starts again at "setupComplete: false".
             - name: data
               mountPath: /home/vane/data
+            # SearxNG's engines are configured here, not in the image: see searxng-settings.yaml.
+            - name: searxng-settings
+              mountPath: /etc/searxng/settings.yml
+              subPath: settings.yml
+              readOnly: true
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: vane-data
+        - name: searxng-settings
+          configMap:
+            name: vane-searxng-settings
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

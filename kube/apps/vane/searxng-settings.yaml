@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vane-searxng-settings
+  namespace: vane
+data:
+  settings.yml: |-
+    use_default_settings: true
+    
+    general:
+      instance_name: 'searxng'
+    
+    search:
+      autocomplete: 'bing'
+      formats:
+        - html
+        - json
+    
+    server:
+      secret_key: 'a2fb23f1b02e6ee83875b09826990de0f6bd908b6638e8c10277d415f6ab852b'
+    
+    # From this network Google answers with a consent/challenge page (SearxNG logs
+    # "HTTP error 403 ... AccessDenied"), DuckDuckGo with a 202 challenge, and Brave
+    # and Startpage with nothing usable, so a search returns zero results and Vane
+    # answers "I could not find any relevant information". Bing does return results
+    # from here (tested), so it carries the weight and the blocked engines are off
+    # rather than left to time out on every query.
+    engines:
+      - name: google
+        disabled: true
+      - name: google images
+        disabled: true
+      - name: duckduckgo
+        disabled: true
+      - name: brave
+        disabled: true
+      - name: startpage
+        disabled: true
+      - name: mojeek
+        disabled: true
+      - name: bing
+        disabled: false
+        weight: 2
+      - name: wikipedia
+        disabled: false
+      - name: wolframalpha
+        disabled: false
