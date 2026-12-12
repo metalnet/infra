@@ -22,6 +22,43 @@ spec:
               CPU on {{ $labels.instance }} has been {{ printf "%.1f" $value }}% for 15 minutes.
               If this is one of the VMs, find what is running inside it before considering more vCPUs;
               if the host is saturated, the guests are competing with each other.
+        # Faster than HostCpuSaturated, because that one needs 15 minutes above 90% and real
+        # incidents do not last that long: on 2026-12-12 the firewall sat at 100% for about ten
+        # minutes and then settled at 25-56% for an hour, so nothing fired while the cluster was
+        # losing its network path.
+        - alert: HostCpuHigh
+          expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+          for: 5m
+          labels:
+            severity: warning
+            category: capacity
+          annotations:
+            summary: '{{ $labels.instance }} CPU above 85% for 5m'
+            description: >-
+              CPU on {{ $labels.instance }} has been {{ printf "%.1f" $value }}% for five minutes.
+              On the firewall this is worth acting on immediately; on a VM it is usually a build,
+              a child process or a stuck loop - check `ps -eo pid,pcpu,args --sort=-pcpu` before
+              assuming the host is short of cores.
+
+        # Load catches what CPU% hides: a host at 40% with load 30 is queueing work behind I/O or
+        # a blocked process. Two per vCPU is the usual line between busy and struggling.
+        - alert: HostLoadHigh
+          # max by (instance) on both sides: the firewall is scraped by two jobs, so the raw
+          # series would otherwise be counted twice and halve the ratio.
+          expr: >-
+            max by (instance) (node_load1)
+            > 2 * max by (instance) (count by (instance, job) (node_cpu_seconds_total{mode="idle"}))
+          for: 10m
+          labels:
+            severity: warning
+            category: capacity
+          annotations:
+            summary: '{{ $labels.instance }} load {{ printf "%.1f" $value }}'
+            description: >-
+              Load average on {{ $labels.instance }} has been above twice its vCPU count for ten
+              minutes. The process list names the cause; a runnable queue this long means something
+              is either spinning or blocked.
+
         - alert: HostCpuThrottled
           expr: avg by (instance) (rate(node_cpu_seconds_total{mode="steal"}[5m])) * 100 > 5
           for: 15m
