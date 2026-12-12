@@ -51,7 +51,8 @@ spec:
             - --exporter.disable-ipsec
             - --exporter.disable-openvpn
             - --exporter.disable-wireguard
-            - --exporter.disable-kea-dhcpv
+            - --exporter.disable-kea-dhcpv4
+            - --exporter.disable-kea-dhcpv6
           env:
             - name: OPNSENSE_EXPORTER_OPS_API_KEY
               valueFrom:
