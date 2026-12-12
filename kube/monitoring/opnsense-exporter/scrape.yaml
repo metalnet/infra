@@ -1,0 +1,16 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
+metadata:
+  name: opnsense-exporter-scrape-config
+  namespace: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: opnsense-exporter
+  endpoints:
+    - port: metrics
+      path: /metrics
+      # The exporter queries the OPNsense API per scrape; a minute is often
+      # enough for state-table and gateway health, and kind to the firewall.
+      interval: 60s
+      scrapeTimeout: 30s
