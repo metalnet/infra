@@ -26,10 +26,10 @@ spec:
           image: ghcr.io/athennamind/opnsense-exporter:0.0.23
           # A scrape makes one API call per enabled collector, and every call is a php-cgi
           # request on a 2-vCPU firewall. With all collectors on that is ~25 calls per scrape;
-          # on 2026-12-12 two scrapes a minute cost the firewall 0.6-0.8 cores. Keep only what
-          # node_exporter cannot give us (pf states, firewall counters, gateway health) plus
-          # firmware availability, and let the firewall's own node_exporter cover CPU, memory,
-          # disk and interfaces.
+          # on 2026-12-12 two scrapes a minute cost the firewall 0.6-0.8 cores. This set is
+          # ~13 calls and one scrape measures 0.86s with ten of them, so a 60s interval is about
+          # 2% of one core. Disabled: arp-table, cron-table, temperature, carp, memory, swap,
+          # mbuf, ipsec, openvpn, wireguard and the two Kea switches.
           args:
             - --opnsense.protocol=https
             - --opnsense.address=opnsense.metalnet.org
@@ -40,13 +40,10 @@ spec:
             - --log.format=logfmt
             - --exporter.disable-arp-table
             - --exporter.disable-cron-table
-            - --exporter.disable-unbound
             - --exporter.disable-temperature
             - --exporter.disable-carp
             - --exporter.disable-memory
             - --exporter.disable-swap
-            - --exporter.disable-disk
-            - --exporter.disable-system
             - --exporter.disable-mbuf
             - --exporter.disable-ipsec
             - --exporter.disable-openvpn
