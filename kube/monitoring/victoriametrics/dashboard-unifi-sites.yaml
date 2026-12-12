@@ -1,0 +1,421 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-unifi-sites
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  unifi-sites.json: |-
+    {
+      "__inputs": [],
+      "annotations": {
+        "list": []
+      },
+      "editable": true,
+      "graphTooltip": 1,
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Access points",
+          "description": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 0,
+            "y": 0
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(unpoller_site_aps)",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS}"
+              }
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Switches",
+          "description": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 6,
+            "y": 0
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(unpoller_site_switches)",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS}"
+              }
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Clients (users)",
+          "description": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 12,
+            "y": 0
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(unpoller_site_users)",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS}"
+              }
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Guests + IoT",
+          "description": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 18,
+            "y": 0
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(unpoller_site_guests) + sum(unpoller_site_iots)",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS}"
+              }
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "type": "timeseries",
+          "title": "Clients by subsystem",
+          "description": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "unpoller_site_users",
+              "legendFormat": "{{subsystem}} users",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS}"
+              }
+            },
+            {
+              "refId": "B",
+              "expr": "unpoller_site_guests",
+              "legendFormat": "{{subsystem}} guests",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS}"
+              }
+            },
+            {
+              "refId": "C",
+              "expr": "unpoller_site_iots",
+              "legendFormat": "{{subsystem}} IoT",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS}"
+              }
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "type": "timeseries",
+          "title": "WAN throughput",
+          "description": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "unpoller_site_xput_down_rate",
+              "legendFormat": "down",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS}"
+              }
+            },
+            {
+              "refId": "B",
+              "expr": "unpoller_site_xput_up_rate",
+              "legendFormat": "up",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS}"
+              }
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "type": "timeseries",
+          "title": "Internet latency and drops",
+          "description": "The metric name is the exporter's own spelling: site_intenet_drops_total.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 12
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "unpoller_site_latency_seconds",
+              "legendFormat": "latency",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS}"
+              }
+            },
+            {
+              "refId": "B",
+              "expr": "rate(unpoller_site_intenet_drops_total[5m])",
+              "legendFormat": "drops/s",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS}"
+              }
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "type": "timeseries",
+          "title": "Site uptime",
+          "description": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 12
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "unpoller_site_uptime_seconds",
+              "legendFormat": "{{site_name}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS}"
+              }
+            }
+          ]
+        }
+      ],
+      "refresh": "1m",
+      "schemaVersion": 39,
+      "tags": [
+        "unifi",
+        "unpoller",
+        "sites"
+      ],
+      "templating": {
+        "list": [
+          {
+            "name": "DS",
+            "label": "Data source",
+            "type": "datasource",
+            "query": "prometheus",
+            "current": {}
+          }
+        ]
+      },
+      "time": {
+        "from": "now-6h",
+        "to": "now"
+      },
+      "timezone": "browser",
+      "title": "UniFi Sites (unpoller)",
+      "uid": "unifi-sites-mnbot",
+      "version": 1
+    }
