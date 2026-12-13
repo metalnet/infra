@@ -5,13 +5,11 @@ metadata:
   namespace: vane
 data:
   settings.yml: |-
-    # Only three engines can reach the outside world from this network, and the rest
-    # cost a timeout each. keep_only is the mechanism SearXNG documents for this
+    # Only three engines can reach the outside world from this network: Bing, Seznam and
+    # Wikipedia. keep_only is the mechanism SearXNG documents for this
     # (use_default_settings.engines.keep_only); listing an engine with only
-    # `disabled: true` does NOT work here - the container logs
-    # "The 'engine' field is missing for the engine named ..." and leaves the
-    # original engine running, which is why google, qwant and google cse kept being
-    # queried after the earlier attempts.
+    # `disabled: true` does NOT work - the container logs "The 'engine' field is missing
+    # for the engine named ..." and leaves the original engine running.
     use_default_settings:
       engines:
         keep_only:
@@ -20,6 +18,9 @@ data:
           - wikipedia
     
     general:
+      # Wikipedia refuses to register without a contact URL, and SearXNG puts it in the
+      # user agent it sends to every engine.
+      contact_url: 'https://metalnet.org'
       instance_name: 'searxng'
     
     search:
@@ -31,9 +32,14 @@ data:
     server:
       secret_key: 'a2fb23f1b02e6ee83875b09826990de0f6bd908b6638e8c10277d415f6ab852b'
     
-    # Full definitions, not overrides: if the name matches a default entry the two
-    # are merged, and if it does not, a complete definition is appended rather than a
-    # broken one.
+    outgoing:
+      # Default is 3.0s. Seznam answers in 1.4-2.1s from here and was being cut off;
+      # Bing answers in 0.17s.
+      request_timeout: 6.0
+      max_request_timeout: 10.0
+    
+    # Full definitions, not overrides: if the name matches a default entry the two are
+    # merged, and if it does not, a complete definition is appended rather than a broken one.
     engines:
       - name: bing
         engine: bing
