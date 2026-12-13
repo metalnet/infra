@@ -19,23 +19,18 @@ data:
     server:
       secret_key: 'a2fb23f1b02e6ee83875b09826990de0f6bd908b6638e8c10277d415f6ab852b'
     
-    # Engines that answer this network with a challenge, a 403 or a 429 rather than
-    # results. Left enabled, each one costs its own timeout on every search and
-    # SearxNG takes longer than Vane's 10s client budget, so the search returns
-    # nothing even when Bing and Qwant did answer. Tested from a pod on the same
-    # egress: Google (consent page), DuckDuckGo (202), Brave (429), Startpage,
-    # Mojeek, WolframAlpha (403), Yahoo (500), Ecosia (403), Marginalia, Mwmbl.
-    # Working: Bing, Qwant, Wikipedia.
+    # Every engine below answers this network with a challenge, a 403, a 429 or nothing rather than
+    # results; left enabled, each one costs its own timeout on every search. Tested from a pod on the
+    # same egress on 2026-12-13. Qwant worked earlier in the evening and now answers "Access denied",
+    # so it is in this list too rather than flapping. Working: Bing, Seznam, Wikipedia.
     engines:
-      - name: google
+      - name: baidu
         disabled: true
-      - name: google images
+      - name: baidu images
         disabled: true
-      - name: google news
+      - name: baidu kaifa
         disabled: true
-      - name: google videos
-        disabled: true
-      - name: google scholar
+      - name: yep
         disabled: true
       - name: duckduckgo
         disabled: true
@@ -49,48 +44,74 @@ data:
         disabled: true
       - name: duckduckgo weather
         disabled: true
-      - name: brave
+      - name: google
         disabled: true
-      - name: brave.images
+      - name: google images
         disabled: true
-      - name: brave.news
+      - name: google news
         disabled: true
-      - name: startpage
+      - name: google videos
         disabled: true
-      - name: startpage images
+      - name: google cse
         disabled: true
-      - name: startpage news
+      - name: google cse images
         disabled: true
-      - name: mojeek
+      - name: google scholar
         disabled: true
-      - name: mojeek images
+      - name: google play apps
         disabled: true
-      - name: wolframalpha
-        disabled: true
-      - name: yahoo
-        disabled: true
-      - name: yahoo news
-        disabled: true
-      - name: ecosia
-        disabled: true
-      - name: ecosia images
+      - name: google play movies
         disabled: true
       - name: marginalia
         disabled: true
       - name: mwmbl
         disabled: true
+      - name: qwant
+        disabled: true
+      - name: qwant news
+        disabled: true
+      - name: qwant images
+        disabled: true
+      - name: qwant videos
+        disabled: true
+      - name: startpage
+        disabled: true
+      - name: startpage news
+        disabled: true
+      - name: startpage images
+        disabled: true
       - name: yandex
         disabled: true
       - name: yandex images
         disabled: true
-      - name: baidu
+      - name: yandex api
         disabled: true
-      - name: baidu images
+      - name: yandex music
+        disabled: true
+      - name: yahoo
+        disabled: true
+      - name: yahoo news
+        disabled: true
+      - name: wolframalpha
+        disabled: true
+      - name: mojeek
+        disabled: true
+      - name: mojeek images
+        disabled: true
+      - name: mojeek news
+        disabled: true
+      - name: brave
+        disabled: true
+      - name: brave.images
+        disabled: true
+      - name: brave.videos
+        disabled: true
+      - name: brave.news
         disabled: true
       - name: bing
         disabled: false
         weight: 2
-      - name: qwant
+      - name: seznam
         disabled: false
       - name: wikipedia
         disabled: false
