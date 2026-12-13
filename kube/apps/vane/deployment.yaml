@@ -29,6 +29,10 @@ spec:
           # (" is empty"), which killed every search. See mshogren/Vane, branch
           # `patched` (built by .github/workflows/ghcr-patched.yaml).
           image: ghcr.io/mshogren/vane:patched
+          # The tag is rebuilt whenever the fork's `patched` branch changes, so a cached copy on
+          # the node is exactly what we do not want: without Always, a restart keeps the old image
+          # and a fix appears not to work.
+          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 3000
