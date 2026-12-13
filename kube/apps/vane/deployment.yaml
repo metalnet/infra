@@ -24,7 +24,11 @@ spec:
         - name: app
           # Pinned by digest: :latest is rebuilt often and a new build can change the config
           # schema under a running install.
-          image: itzcrazykns1337/vane@sha256:a8555014a50eb23712ff3e49653872deb7517b44a72801440f136481eb436951
+          # The upstream image at the current digest, plus one fix: an empty tool-call
+          # delta from an OpenAI-compatible provider made partial-json throw
+          # (" is empty"), which killed every search. See mshogren/Vane, branch
+          # `patched` (built by .github/workflows/ghcr-patched.yaml).
+          image: ghcr.io/mshogren/vane:patched
           ports:
             - name: http
               containerPort: 3000
