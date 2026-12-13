@@ -38,7 +38,10 @@ spec:
               containerPort: 3000
           resources:
             requests: { cpu: 250m, memory: 512Mi }
-            limits:   { cpu: 500m, memory: 1Gi }
+            # Next.js + the bundled SearXNG + a Chromium for the scraper. At 1Gi the container
+            # was OOMKilled during searches (exit 137, 2026-12-13 03:39); 2Gi leaves headroom
+            # without reserving much on a node with 32 GB.
+            limits:   { cpu: "1", memory: 2Gi }
           securityContext:
             allowPrivilegeEscalation: false
           volumeMounts:
