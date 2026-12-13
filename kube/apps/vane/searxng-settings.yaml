@@ -22,7 +22,11 @@ data:
     # Every engine below answers this network with a challenge, a 403, a 429 or nothing rather than
     # results; left enabled, each one costs its own timeout on every search. Tested from a pod on the
     # same egress on 2026-12-13. Qwant worked earlier in the evening and now answers "Access denied",
-    # so it is in this list too rather than flapping. Working: Bing, Seznam, Wikipedia.
+    # so it is in this list too rather than flapping. Working: Bing, Seznam.
+    #
+    # wikipedia, wikidata and openstreetmap refuse to register without general.contact_url, and the
+    # wikipedia engine returns infoboxes only, which Vane never reads (it reads data.results). They are
+    # listed explicitly so the startup log stays clean and nobody expects results from them.
     engines:
       - name: baidu
         disabled: true
@@ -113,5 +117,9 @@ data:
         weight: 2
       - name: seznam
         disabled: false
+      - name: wikidata
+        disabled: true
+      - name: openstreetmap
+        disabled: true
       - name: wikipedia
-        disabled: false
+        disabled: true
