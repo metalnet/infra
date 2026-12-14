@@ -73,17 +73,31 @@ spec:
     - name: mnbot-host-updates
       interval: 1m
       rules:
-        - alert: HostAptUpgradesPending
-          expr: sum by (instance) (apt_upgrades_pending) > 0
-          for: 1h
+        # node_exporter labels each pending package with its apt origin, so the rule can tell security
+        # from routine instead of asking a person to check. On 2026-12-14 mndev fired the old rule with
+        # "19 pending", and 15 of them were Debian trixie-security: the number hid the part that matters.
+        - alert: HostSecurityUpdatesPending
+          expr: sum by (instance) (apt_upgrades_pending{origin=~".*security.*"}) > 0
+          for: 6h
           labels:
             severity: warning
             category: patching
           annotations:
-            summary: "{{ $value }} apt upgrades pending on {{ $labels.instance }}"
+            summary: "{{ $value }} security updates pending on {{ $labels.instance }}"
             description: >-
-              {{ $labels.instance }} has had pending apt upgrades for an hour. Check whether they are
-              security updates before scheduling a window.
+              {{ $labels.instance }} has had {{ $value }} security updates waiting for six hours.
+              Schedule a window; these are the ones that matter.
+        - alert: HostAptUpgradesPending
+          expr: sum by (instance) (apt_upgrades_pending{origin!~".*security.*"}) > 0
+          for: 24h
+          labels:
+            severity: info
+            category: patching
+          annotations:
+            summary: "{{ $value }} non-security apt upgrades pending on {{ $labels.instance }}"
+            description: >-
+              {{ $labels.instance }} has had {{ $value }} non-security upgrades waiting a day. No window
+              needed: they ride along with the next security patch. Security updates alert separately.
         - alert: HostRebootRequired
           expr: node_reboot_required == 1
           for: 1h
