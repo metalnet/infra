@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: netconsole-receiver
+  namespace: monitoring
+  labels:
+    app: netconsole-receiver
+spec:
+  selector:
+    matchLabels:
+      app: netconsole-receiver
+  template:
+    metadata:
+      labels:
+        app: netconsole-receiver
+    spec:
+      # pve panicked on 2026-12-11 and again on 2026-12-14. Its netconsole output went to mndev,
+      # which is a guest on pve and freezes with it, so nothing was captured. kube1 and kube2 run
+      # on talos1 and talos2 — different physical hosts — so a pve panic leaves them listening.
+      # Two targets, so one node being down or upgraded does not cost the capture.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: ["kube1", "kube2"]
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: receiver
+          image: docker.io/alpine/socat:1.8.1.3
+          # The image's entrypoint is socat; a shell is needed to tee into both the log and stdout,
+          # so `kubectl logs` shows the same backtrace the file holds.
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              mkdir -p /var/log/netconsole
+              echo "netconsole receiver listening on udp/6666 ($(hostname))"
+              exec socat -u UDP-RECV:6666 - | tee -a /var/log/netconsole/pve.log
+          ports:
+            - name: netconsole
+              containerPort: 6666
+              protocol: UDP
+          resources:
+            requests: { cpu: 5m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: log
+              mountPath: /var/log/netconsole
+      volumes:
+        # Talos keeps /var on the ephemeral partition: the file survives reboots and is wiped on an
+        # upgrade. Good enough for a backtrace from the next panic; rotate it or mirror it if that
+        # matters more than the simplicity.
+        - name: log
+          hostPath:
+            path: /var/log/netconsole
+            type: DirectoryOrCreate
