@@ -28,11 +28,13 @@ spec:
           # delta from an OpenAI-compatible provider made partial-json throw
           # (" is empty"), which killed every search. See mshogren/Vane, branch
           # `patched` (built by .github/workflows/ghcr-patched.yaml).
-          image: ghcr.io/mshogren/vane:patched
-          # The tag is rebuilt whenever the fork's `patched` branch changes, so a cached copy on
-          # the node is exactly what we do not want: without Always, a restart keeps the old image
-          # and a fix appears not to work.
-          imagePullPolicy: Always
+          # The immutable per-build tag the fork's workflow pushes. A moving `:patched` needed
+          # imagePullPolicy: Always to be picked up, and that re-pulled this 4 GB image on every
+          # pod restart - which is what pushed kube1 into ephemeral-storage pressure on
+          # 2026-12-14 (evictions, CoreDNS and Traefik down, 59 alerts). A new build changes the
+          # tag, so nothing goes stale and nothing needs re-pulling.
+          image: ghcr.io/mshogren/vane:324d3419cd852f9a151d524fb997c2b041a0b82a
+          imagePullPolicy: IfNotPresent
           ports:
             - name: http
               containerPort: 3000
