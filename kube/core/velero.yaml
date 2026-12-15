@@ -7,7 +7,7 @@ spec:
   project: default
   sources:
   - repoURL: https://vmware-tanzu.github.io/helm-charts
-    targetRevision: 12.2.5
+    targetRevision: 12.2.6
     chart: velero
     helm:
       releaseName: velero
