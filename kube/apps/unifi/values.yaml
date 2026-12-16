@@ -14,3 +14,13 @@ persistence:
   backups:
     enabled: true
     size: 20Gi
+
+# Chart 0.2.19 moved to UniFi OS 6.0.24, whose first boot migrates the data and takes longer
+# than the chart's 180 s liveness delay allows: the probe killed the container at ~8 minutes
+# (three boots, none reached port 80). Raise the liveness delay so a migration can finish;
+# readiness stays short so traffic resumes as soon as /api/ping answers.
+probes:
+  liveness:
+    initialDelaySeconds: 1200
+  readiness:
+    initialDelaySeconds: 120
