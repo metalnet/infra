@@ -51,6 +51,8 @@ vlagent:
     syslogSpec:
       tcpListeners:
         - listenPort: 1514
+      udpListeners:
+        - listenPort: 1514
 
 grafana:
   useStatefulSet: true

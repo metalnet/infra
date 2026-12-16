@@ -32,3 +32,26 @@ spec:
           kind: Service
           group: ""
           weight: 1
+
+# UDP syslog, in-cluster only: vlagent listens UDP on 1514 once syslogSpec.udpListeners is set
+# (victoriametrics/values.yaml), and the operator's vlagent-vmks Service has only a TCP port
+# (syslog-tcp-0). A UDP-only Service on the same selector gives in-cluster senders a target:
+# vlagent-vmks-udp.monitoring.svc.cluster.local:1514. No Traefik entrypoint or route is added:
+# Traefik's Gateway provider has no UDPRoute, so external UDP (syslog.kube.metalnet.org) is a
+# separate decision for later.
+apiVersion: v1
+kind: Service
+metadata:
+  name: vlagent-vmks-udp
+  namespace: monitoring
+spec:
+  selector:
+    app.kubernetes.io/component: monitoring
+    app.kubernetes.io/instance: vmks
+    app.kubernetes.io/name: vlagent
+    managed-by: vm-operator
+  ports:
+    - name: syslog-udp
+      port: 1514
+      targetPort: 1514
+      protocol: UDP
