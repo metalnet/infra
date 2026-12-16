@@ -33,6 +33,17 @@ spec:
   hostnames:
     - "metrics.kube.metalnet.org"
   rules:
+    # VictoriaLogs' LogsQL API. A longer prefix than "/" wins over the catch-all, so
+    # /select/logsql/* goes to vlsingle and everything else stays on vmsingle.
+    - backendRefs:
+        - name: vlsingle-vmks
+          port: 9428
+          kind: Service
+          group: ""
+      matches:
+        - path:
+            type: PathPrefix
+            value: /select/logsql
     - backendRefs:
         - name: vmsingle-vmks
           port: 8428
