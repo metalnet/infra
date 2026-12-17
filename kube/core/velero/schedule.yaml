@@ -17,7 +17,7 @@ metadata:
   name: pihole-backup
   namespace: velero
 spec:
-  schedule: "0 2 * * *" 
+  schedule: "45 2 * * *" 
   template:
     includedNamespaces:
       - pihole
