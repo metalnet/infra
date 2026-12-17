@@ -23,3 +23,16 @@ spec:
       - pihole
     snapshotVolumes: true
     snapshotMoveData: true
+---
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: unifi-backup
+  namespace: velero
+spec:
+  schedule: "30 2 * * *"
+  template:
+    includedNamespaces:
+      - unifi
+    snapshotVolumes: true
+    snapshotMoveData: true

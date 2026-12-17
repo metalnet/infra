@@ -9,8 +9,13 @@ service:
 persistence:
   data:
     size: 10Gi
+    # PVCs are managed in pvcs.yaml so they can carry Velero labels; the chart
+    # only renders PVCs it creates itself.
+    existingClaim: unifi-unifi-os-server-data
   mongo:
     size: 10Gi
+    existingClaim: unifi-unifi-os-server-mongo
   backups:
     enabled: true
     size: 20Gi
+    existingClaim: unifi-unifi-os-server-backups
