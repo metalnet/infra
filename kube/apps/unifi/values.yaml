@@ -19,3 +19,27 @@ persistence:
     enabled: true
     size: 20Gi
     existingClaim: unifi-unifi-os-server-backups
+
+# Heavy workload: after a restart the controller used ~1 core (measured 1026m on
+# 2026-12-15), which the chart's default 500m request did not tell the scheduler about.
+# Label it for the heavy-workload anti-affinity group and request what it actually uses.
+podLabels:
+  metalnet.org/workload-class: heavy
+
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchLabels:
+              metalnet.org/workload-class: heavy
+          topologyKey: kubernetes.io/hostname
+
+resources:
+  requests:
+    cpu: 1000m
+    memory: 2Gi
+  limits:
+    cpu: "4"
+    memory: 6Gi

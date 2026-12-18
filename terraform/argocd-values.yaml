@@ -26,3 +26,14 @@ applicationSet:
     serviceMonitor:
       enabled: true
 
+# Spread Argo CD's own pods across nodes instead of letting them share one node with a
+# heavy workload (on 2026-12-15 all seven were on node kube; when it saturated, GitOps stopped
+# for hours). Soft spread: every pod balances to maxSkew 1 across the three nodes.
+global:
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/part-of: argocd
