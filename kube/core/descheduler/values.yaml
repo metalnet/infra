@@ -48,18 +48,21 @@ deschedulerPolicy:
             nodeFit: true
         - name: LowNodeUtilization
           args:
-            # Node below 20% = underutilised, above 70% = overutilised; between is left alone.
-            # metricsUtilization uses the actual usage from metrics-server rather than pod
-            # requests, because the heavy pods (unifi, minecraft) request far less than they
-            # spike to.
+            # Node below 25% CPU and 30% memory = underutilised; above 70% of either =
+            # overutilised; between is left alone. metricsUtilization uses the actual usage from
+            # metrics-server rather than pod requests, because the heavy pods (unifi, minecraft)
+            # request far less than they spike to.
+            #
+            # `pods` is deliberately omitted: an omitted resource type defaults to 100% for both
+            # thresholds, so pod count cannot make a node under- or overutilised. At 20%/20% for
+            # every resource, a node also had to be under 20% of its pod slots, and kube2 (13%
+            # CPU, 21% memory, 19% pods) failed on memory alone so nothing was ever flagged.
             thresholds:
-              cpu: 20
-              memory: 20
-              pods: 20
+              cpu: 25
+              memory: 30
             targetThresholds:
               cpu: 70
               memory: 70
-              pods: 70
             metricsUtilization:
               source: KubernetesMetrics
         - name: RemovePodsViolatingInterPodAntiAffinity
