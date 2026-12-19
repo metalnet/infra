@@ -1,0 +1,49 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: cma-gateway
+  namespace: minecraft
+  annotations:
+    cert-manager.io/cluster-issuer: cloudflare-acme-issuer
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: websecure
+      protocol: HTTPS
+      hostname: "cma.kube.metalnet.org"
+      port: 8443
+      allowedRoutes:
+        namespaces:
+          from: Same
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: cma-kube-metalnet-org-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: cma-http-route
+  namespace: minecraft
+  annotations:
+    gethomepage.dev/href: "https://cma.kube.metalnet.org"
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Applications
+    gethomepage.dev/name: Container Minecraft App
+    gethomepage.dev/app: container-minecraft-app
+    uptime-kuma.io/monitor: "true"
+spec:
+  parentRefs:
+    - name: cma-gateway
+      namespace: minecraft
+      sectionName: websecure
+  hostnames:
+    - "cma.kube.metalnet.org"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: container-minecraft-app
+          port: 80
