@@ -1,0 +1,128 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: container-minecraft-app
+  namespace: minecraft
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: container-minecraft-app
+  namespace: minecraft
+rules:
+  # The app's KubernetesServer lists, reads, creates and scales Minecraft Deployments in the
+  # minecraft namespace (KUBERNETES_NAMESPACE). Nothing else.
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: container-minecraft-app
+  namespace: minecraft
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: container-minecraft-app
+subjects:
+  - kind: ServiceAccount
+    name: container-minecraft-app
+    namespace: minecraft
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: container-minecraft-app
+  namespace: minecraft
+  labels:
+    app.kubernetes.io/name: container-minecraft-app
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: container-minecraft-app
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: container-minecraft-app
+    spec:
+      serviceAccountName: container-minecraft-app
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          # Released by mshogren/container-minecraft-app's image workflow (semver tag).
+          image: ghcr.io/mshogren/container-minecraft-app:0.12.38
+          imagePullPolicy: IfNotPresent
+          # The image's CMD binds port 80 as root; override to run unprivileged on 8080.
+          command:
+            - uvicorn
+            - main:app
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8080"
+            - --log-config
+            - logging.yaml
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            # KUBERNETES_SERVICE_HOST is injected by the API server, which switches the app from
+            # DockerServer to KubernetesServer; it then manages Deployments in the minecraft
+            # namespace (melissa and sg included).
+            - name: KUBERNETES_NAMESPACE
+              value: minecraft
+            - name: HOME
+              value: /tmp
+            # Modpack (CurseForge) browsing needs a key, sealed as Secret
+            # `container-minecraft-app` key `curseforge-api-key` (see cma-secret.yaml).
+            - name: CURSEFORGE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: container-minecraft-app
+                  key: curseforge-api-key
+                  optional: true
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 250m, memory: 256Mi }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet: { path: /, port: http }
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: container-minecraft-app
+  namespace: minecraft
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: container-minecraft-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
