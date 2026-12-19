@@ -1,0 +1,50 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: komodo-gateway
+  namespace: komodo
+  annotations:
+    cert-manager.io/cluster-issuer: cloudflare-acme-issuer
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: websecure
+      protocol: HTTPS
+      hostname: "komodo.kube.metalnet.org"
+      port: 8443
+      allowedRoutes:
+        namespaces:
+          from: Same
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: komodo-kube-metalnet-org-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: komodo-http-route
+  namespace: komodo
+  annotations:
+    gethomepage.dev/href: "https://komodo.kube.metalnet.org"
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Applications
+    gethomepage.dev/name: Komodo
+    gethomepage.dev/app: komodo
+    # Intentionally no uptime-kuma.io/monitor annotation yet: the reconciler currently
+    # duplicates a newly created monitor on its next pass. Add it once that is fixed.
+spec:
+  parentRefs:
+    - name: komodo-gateway
+      namespace: komodo
+      sectionName: websecure
+  hostnames:
+    - "komodo.kube.metalnet.org"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: core
+          port: 9120

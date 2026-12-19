@@ -1,0 +1,139 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: komodo-backups
+  namespace: komodo
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: replicated
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: core
+  namespace: komodo
+  labels:
+    app.kubernetes.io/name: komodo-core
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: komodo-core
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: komodo-core
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: core
+          # TODO: match the existing mndev stack's version before migrating.
+          image: ghcr.io/moghtech/komodo-core:2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 9120
+          env:
+            - name: KOMODO_HOST
+              value: https://komodo.kube.metalnet.org
+            - name: KOMODO_TITLE
+              value: Komodo
+            - name: TZ
+              value: Etc/UTC
+            - name: KOMODO_LOCAL_AUTH
+              value: "true"
+            - name: KOMODO_INIT_ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: komodo-secrets
+                  key: init-admin-username
+            - name: KOMODO_INIT_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: komodo-secrets
+                  key: init-admin-password
+            - name: KOMODO_DATABASE_ADDRESS
+              value: mongo:27017
+            - name: KOMODO_DATABASE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: komodo-secrets
+                  key: database-username
+            - name: KOMODO_DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: komodo-secrets
+                  key: database-password
+            # Existing keys copied from the mndev stack (SealedSecret `komodo-keys`):
+            # encryption.key decrypts the values already stored in the migrated database,
+            # core.key keeps Periphery's pinned core.pub valid, periphery.pub is the
+            # mndev Periphery public key accepted by Core.
+            - name: KOMODO_ENCRYPTION_KEY_FILE
+              value: /config/keys/encryption.key
+            - name: KOMODO_PRIVATE_KEY_FILE
+              value: /config/keys/core.key
+            - name: KOMODO_PERIPHERY_PUBLIC_KEYS
+              value: file:/config/keys/periphery.pub
+            - name: KOMODO_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: komodo-secrets
+                  key: jwt-secret
+            - name: KOMODO_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: komodo-secrets
+                  key: webhook-secret
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          volumeMounts:
+            - name: keys
+              mountPath: /config/keys
+              readOnly: true
+            - name: backups
+              mountPath: /backups
+      volumes:
+        - name: keys
+          secret:
+            secretName: komodo-keys
+            defaultMode: 0400
+        - name: backups
+          persistentVolumeClaim:
+            claimName: komodo-backups
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: core
+  namespace: komodo
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: komodo-core
+  ports:
+    - name: http
+      port: 9120
+      targetPort: http
