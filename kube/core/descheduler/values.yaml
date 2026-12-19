@@ -1,0 +1,73 @@
+# Kubernetes descheduler (kubernetes-sigs/descheduler), run as a CronJob every 30 minutes.
+# It evicts pods that would be better placed elsewhere; the normal scheduler then places them
+# again. The scheduler never moves running pods, so this is what rebalances the cluster after a
+# node reboot/drain (e.g. after the 2026-12-15 cascade, where everything from kube1 landed on kube).
+
+kind: CronJob
+schedule: "*/30 * * * *"
+timeZone: Etc/UTC
+suspend: false
+
+startingDeadlineSeconds: 300
+successfulJobsHistoryLimit: 1
+failedJobsHistoryLimit: 3
+ttlSecondsAfterFinished: 300
+activeDeadlineSeconds: 600
+
+# The descheduler is a short-lived job; keep it light on the nodes it inspects.
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+cmdOptions:
+  v: 3
+
+deschedulerPolicy:
+  # One eviction per node per run: a pass can move a pod off an overloaded node without
+  # emptying a node or causing a burst of rescheduling.
+  maxNoOfPodsToEvictPerNode: 1
+  metricsProviders:
+    - source: KubernetesMetrics
+  profiles:
+    - name: default
+      pluginConfig:
+        # Never evict a pod that cannot be rescheduled elsewhere (nodeFit): checks requests,
+        # node selectors, taints, ports and anti-affinity on the other nodes first.
+        - name: DefaultEvictor
+          args:
+            nodeFit: true
+        - name: LowNodeUtilization
+          args:
+            # Node below 20% = underutilised, above 70% = overutilised; between is left alone.
+            # metricsUtilization uses the actual usage from metrics-server rather than pod
+            # requests, because the heavy pods (unifi, minecraft) request far less than they
+            # spike to.
+            thresholds:
+              cpu: 20
+              memory: 20
+              pods: 20
+            targetThresholds:
+              cpu: 70
+              memory: 70
+              pods: 70
+            metricsUtilization:
+              source: KubernetesMetrics
+        - name: RemovePodsViolatingInterPodAntiAffinity
+        - name: RemovePodsViolatingTopologySpreadConstraint
+          args:
+            # Only hard constraints are considered by default; list ScheduleAnyway so the soft
+            # topology spread rules are enforced too.
+            constraints:
+              - ScheduleAnyway
+      plugins:
+        balance:
+          enabled:
+            - LowNodeUtilization
+            - RemovePodsViolatingTopologySpreadConstraint
+        deschedule:
+          enabled:
+            - RemovePodsViolatingInterPodAntiAffinity
