@@ -1,0 +1,79 @@
+# Kubernetes descheduler (kubernetes-sigs/descheduler), running continuously in a Deployment
+# (required for the chart's Service + ServiceMonitor; a CronJob pod is too short-lived to be
+# scraped). Every deschedulingInterval it evaluates the policy; the normal scheduler then places
+# whichever pods it evicts. Currently in dry-run: it decides and logs candidates, and increments
+# descheduler_pods_evicted_total, but evicts nothing. The alert in
+# kube/monitoring/victoriametrics/vmrules-descheduler.yaml reports those decisions.
+
+kind: Deployment
+deschedulingInterval: 10m
+
+suspend: false
+
+# It is a light in-cluster controller; keep it small.
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+cmdOptions:
+  v: 3
+  dry-run: true
+
+# Service (headless, port 10258) and ServiceMonitor (https, insecureSkipVerify) expose the
+# metrics to the cluster's monitoring stack (VictoriaMetrics operator converts the
+# ServiceMonitor into a VMServiceScrape).
+service:
+  enabled: true
+serviceMonitor:
+  enabled: true
+  interval: 30s
+
+deschedulerPolicy:
+  # One eviction decision per node per cycle: it can pick a pod on an overloaded node without
+  # emptying a node or causing a burst of rescheduling.
+  maxNoOfPodsToEvictPerNode: 1
+  metricsProviders:
+    - source: KubernetesMetrics
+  profiles:
+    - name: default
+      pluginConfig:
+        # Never pick a pod that cannot be rescheduled elsewhere (nodeFit): checks requests,
+        # node selectors, taints, ports and anti-affinity on the other nodes first.
+        - name: DefaultEvictor
+          args:
+            nodeFit: true
+        - name: LowNodeUtilization
+          args:
+            # Node below 20% = underutilised, above 70% = overutilised; between is left alone.
+            # metricsUtilization uses the actual usage from metrics-server rather than pod
+            # requests, because the heavy pods (unifi, minecraft) request far less than they
+            # spike to.
+            thresholds:
+              cpu: 20
+              memory: 20
+              pods: 20
+            targetThresholds:
+              cpu: 70
+              memory: 70
+              pods: 70
+            metricsUtilization:
+              source: KubernetesMetrics
+        - name: RemovePodsViolatingInterPodAntiAffinity
+        - name: RemovePodsViolatingTopologySpreadConstraint
+          args:
+            # Only hard constraints are considered by default; list ScheduleAnyway so the soft
+            # topology spread rules are enforced too.
+            constraints:
+              - ScheduleAnyway
+      plugins:
+        balance:
+          enabled:
+            - LowNodeUtilization
+            - RemovePodsViolatingTopologySpreadConstraint
+        deschedule:
+          enabled:
+            - RemovePodsViolatingInterPodAntiAffinity
