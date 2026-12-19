@@ -1,20 +1,16 @@
-# Kubernetes descheduler (kubernetes-sigs/descheduler), run as a CronJob every 30 minutes.
-# It evicts pods that would be better placed elsewhere; the normal scheduler then places them
-# again. The scheduler never moves running pods, so this is what rebalances the cluster after a
-# node reboot/drain (e.g. after the 2026-12-15 cascade, where everything from kube1 landed on kube).
+# Kubernetes descheduler (kubernetes-sigs/descheduler), running continuously in a Deployment
+# (required for the chart's Service + ServiceMonitor; a CronJob pod is too short-lived to be
+# scraped). Every deschedulingInterval it evaluates the policy; the normal scheduler then places
+# whichever pods it evicts. Currently in dry-run: it decides and logs candidates, and increments
+# descheduler_pods_evicted_total, but evicts nothing. The alert in
+# kube/monitoring/victoriametrics/vmrules-descheduler.yaml reports those decisions.
 
-kind: CronJob
-schedule: "*/30 * * * *"
-timeZone: Etc/UTC
+kind: Deployment
+deschedulingInterval: 10m
+
 suspend: false
 
-startingDeadlineSeconds: 300
-successfulJobsHistoryLimit: 1
-failedJobsHistoryLimit: 3
-ttlSecondsAfterFinished: 300
-activeDeadlineSeconds: 600
-
-# The descheduler is a short-lived job; keep it light on the nodes it inspects.
+# It is a light in-cluster controller; keep it small.
 resources:
   requests:
     cpu: 50m
@@ -25,9 +21,19 @@ resources:
 
 cmdOptions:
   v: 3
+  dry-run: true
+
+# Service (headless, port 10258) and ServiceMonitor (https, insecureSkipVerify) expose the
+# metrics to the cluster's monitoring stack (VictoriaMetrics operator converts the
+# ServiceMonitor into a VMServiceScrape).
+service:
+  enabled: true
+serviceMonitor:
+  enabled: true
+  interval: 30s
 
 deschedulerPolicy:
-  # One eviction per node per run: a pass can move a pod off an overloaded node without
+  # One eviction decision per node per cycle: it can pick a pod on an overloaded node without
   # emptying a node or causing a burst of rescheduling.
   maxNoOfPodsToEvictPerNode: 1
   metricsProviders:
@@ -35,7 +41,7 @@ deschedulerPolicy:
   profiles:
     - name: default
       pluginConfig:
-        # Never evict a pod that cannot be rescheduled elsewhere (nodeFit): checks requests,
+        # Never pick a pod that cannot be rescheduled elsewhere (nodeFit): checks requests,
         # node selectors, taints, ports and anti-affinity on the other nodes first.
         - name: DefaultEvictor
           args:
