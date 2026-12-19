@@ -41,8 +41,8 @@ spec:
         fsGroup: 999
       containers:
         - name: mongo
-          # TODO: match the Mongo major version of the existing mndev stack before migrating.
-          image: mongo:8
+          # Matches the existing mndev MongoDB (v9.0.9) so the dump restores cleanly.
+          image: mongo:9.0.9
           imagePullPolicy: IfNotPresent
           args: ["--quiet", "--wiredTigerCacheSizeGB", "0.25"]
           ports:

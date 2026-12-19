@@ -35,7 +35,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: core
-          # TODO: match the existing mndev stack's version before migrating.
+          # Same image tag the mndev stack runs (ghcr.io/moghtech/komodo-core:2).
           image: ghcr.io/moghtech/komodo-core:2
           imagePullPolicy: IfNotPresent
           ports:
