@@ -1,12 +1,18 @@
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMServiceScrape
 metadata:
-  name: unpoller-scrape-config
+  name: unifi-exporter-scrape-config
   namespace: monitoring
 spec:
+  # The exporter is now the unifi chart's unifiExporter Deployment, in the unifi namespace.
+  namespaceSelector:
+    matchNames:
+      - unifi
   selector:
     matchLabels:
-      app: unpoller
+      app.kubernetes.io/instance: unifi
+      app.kubernetes.io/name: unifi-os-server
+      app.kubernetes.io/component: unifi-exporter
   endpoints:
     - port: metrics
       path: /metrics
