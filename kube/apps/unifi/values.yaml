@@ -19,3 +19,20 @@ persistence:
     enabled: true
     size: 20Gi
     existingClaim: unifi-unifi-os-server-backups
+
+# Use the chart's built-in unpoller exporter instead of a separate Deployment
+# (the kube/monitoring/unpoller Argo app is removed in the same change).
+unifiExporter:
+  enabled: true
+  image:
+    # The chart default is v2.34.0; the UP_* variables it renders (including
+    # UP_UNIFI_DEFAULT_API_KEY) are the 5.x ones, so run the version we ran before.
+    tag: v5.12.0
+  existingSecret:
+    name: unpoller-credentials
+  serviceMonitor:
+    # Rendered by the chart in the unifi namespace; the VictoriaMetrics operator's
+    # Prometheus converter turns it into a VMServiceScrape (same as velero's).
+    enabled: true
+    interval: 60s
+    scrapeTimeout: 10s
