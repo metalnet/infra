@@ -53,10 +53,11 @@ deschedulerPolicy:
             # metrics-server rather than pod requests, because the heavy pods (unifi, minecraft)
             # request far less than they spike to.
             #
-            # `pods` is deliberately omitted: an omitted resource type defaults to 100% for both
-            # thresholds, so pod count cannot make a node under- or overutilised. At 20%/20% for
-            # every resource, a node also had to be under 20% of its pod slots, and kube2 (13%
-            # CPU, 21% memory, 19% pods) failed on memory alone so nothing was ever flagged.
+            # `pods` is deliberately omitted: LowNodeUtilization only evaluates the resource
+            # types present in the thresholds map (the classifier skips absent ones), so pod
+            # count is not considered. At 20%/20% for every resource, a node also had to be
+            # under 20% of its pod slots, and kube2 (13% CPU, 21% memory, 19% pods) failed on
+            # memory alone so nothing was ever flagged.
             thresholds:
               cpu: 25
               memory: 30
@@ -65,7 +66,6 @@ deschedulerPolicy:
               memory: 70
             metricsUtilization:
               source: KubernetesMetrics
-        - name: RemovePodsViolatingInterPodAntiAffinity
         - name: RemovePodsViolatingTopologySpreadConstraint
           args:
             # Only hard constraints are considered by default; list ScheduleAnyway so the soft
@@ -77,6 +77,6 @@ deschedulerPolicy:
           enabled:
             - LowNodeUtilization
             - RemovePodsViolatingTopologySpreadConstraint
-        deschedule:
-          enabled:
-            - RemovePodsViolatingInterPodAntiAffinity
+        # RemovePodsViolatingInterPodAntiAffinity is not enabled: descheduler v0.37 only
+        # evaluates requiredDuringSchedulingIgnoredDuringExecution anti-affinity, while the
+        # heavy workloads (melissa/sg) use a preferred rule, so the plugin would never act.
