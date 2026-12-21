@@ -36,3 +36,10 @@ unifiExporter:
     enabled: true
     interval: 60s
     scrapeTimeout: 10s
+  resources:
+    # Old unpoller requests; the chart default 200m CPU limit throttled it 20-30% of periods.
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
