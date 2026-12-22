@@ -3,6 +3,7 @@
 ssh_public_keys:
   - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHro/k2c7pdgQLVoS7XUUqCeN3HnAk0CAN8TIa2h0+Fh mike@laptop"
   - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOdITYP7+GSgkl7azDg2Ozgem/L3iBJovVKj7EiNowf5 mike@mndev"
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ6Gsw2dLXDKnI+/Epx1k+4Ze3b53k5nSr2wpRvnOBzS mike@phone"
 
 # Set to true once ssh_public_keys is populated and a login with one of those keys has been
 # tested on all nodes. While false, the sshd drop-in only adds the managed key file; root
