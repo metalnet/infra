@@ -1,10 +1,10 @@
 # Public keys allowed to log in as root on every host (mndev, phone, laptop, ...).
 # Paste only public keys (id_ed25519.pub); never private keys.
-# Example:
-#   - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... bazeia@mndev"
-ssh_public_keys: []
+ssh_public_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHro/k2c7pdgQLVoS7XUUqCeN3HnAk0CAN8TIa2h0+Fh mike@laptop"
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOdITYP7+GSgkl7azDg2Ozgem/L3iBJovVKj7EiNowf5 mike@mndev"
 
 # Set to true once ssh_public_keys is populated and a login with one of those keys has been
-# tested on all three nodes. While false, the sshd drop-in only adds the managed key file;
-# root password login is left as it was.
+# tested on all nodes. While false, the sshd drop-in only adds the managed key file; root
+# password login is left as it was.
 ssh_enforce_key_only: false
