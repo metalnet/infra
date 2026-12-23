@@ -1,13 +1,13 @@
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMRule
 metadata:
-  name: mnbot-host-health
+  name: metalnet-host-health
   namespace: monitoring
   labels:
     app.kubernetes.io/part-of: monitoring
 spec:
   groups:
-    - name: mnbot-host-cpu
+    - name: metalnet-host-cpu
       interval: 1m
       rules:
         - alert: HostCpuSaturated
@@ -70,7 +70,7 @@ spec:
             description: >-
               {{ $labels.instance }} is losing {{ printf "%.1f" $value }}% of its vCPU time to steal for 15 minutes.
               On this cluster that means a Proxmox cpulimit is being hit, or the host has no cores free.
-    - name: mnbot-host-updates
+    - name: metalnet-host-updates
       interval: 1m
       rules:
         - alert: HostAptUpgradesPending
