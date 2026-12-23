@@ -37,9 +37,12 @@ unifiExporter:
     interval: 60s
     scrapeTimeout: 10s
   resources:
-    # Old unpoller requests; the chart default 200m CPU limit throttled it 20-30% of periods.
+    # Old unpoller requests. Helm deep-merges maps, so omitting cpu under limits kept the
+    # chart's 200m default, which throttled the exporter 20-30% of periods; set 1 CPU so it
+    # is not throttled at normal use.
     requests:
       cpu: 10m
       memory: 64Mi
     limits:
+      cpu: "1"
       memory: 256Mi
