@@ -44,26 +44,27 @@
         owner: root
         group: root
         mode: '0755'
-    - name: Ensure root SSH directory exists
+    - name: Ensure managed SSH directory exists
       ansible.builtin.file:
-        path: /root/.ssh
+        path: "{{ ssh_key_home }}/.ssh"
         state: directory
-        owner: root
-        group: root
+        owner: "{{ ssh_key_user }}"
+        group: "{{ ssh_key_group }}"
         mode: '0700'
     # Written before the sshd drop-in so a newly added key is usable before password
-    # authentication is turned off. /root/.ssh/authorized_keys is deliberately left alone:
-    # Proxmox keeps the cluster nodes' root keys there (pvecm / inter-node SSH).
-    # Managed keys go in a separate file in root's own .ssh, listed in AuthorizedKeysFile.
-    - name: Install managed root SSH public keys
+    # authentication is turned off. The existing authorized_keys file is deliberately left
+    # alone: Proxmox keeps the cluster nodes' root keys there (pvecm / inter-node SSH).
+    # Managed keys go in a separate file in the login user's own .ssh, listed in
+    # AuthorizedKeysFile: /root/.ssh on the PVE nodes, /home/debian/.ssh on mndev.
+    - name: Install managed SSH public keys
       ansible.builtin.copy:
-        dest: /root/.ssh/authorized_keys_metalnet
+        dest: "{{ ssh_key_home }}/.ssh/authorized_keys_metalnet"
         content: |
           {% for key in ssh_public_keys %}
           {{ key }}
           {% endfor %}
-        owner: root
-        group: root
+        owner: "{{ ssh_key_user }}"
+        group: "{{ ssh_key_group }}"
         mode: '0600'
       notify:
         - Validate and reload ssh
