@@ -1,13 +1,13 @@
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMRule
 metadata:
-  name: mnbot-descheduler
+  name: metalnet-descheduler
   namespace: monitoring
   labels:
     app.kubernetes.io/part-of: monitoring
 spec:
   groups:
-    - name: descheduler
+    - name: metalnet-descheduler
       interval: 1m
       rules:
         # The descheduler runs with --dry-run: it increments pods_evicted_total{result="success"}

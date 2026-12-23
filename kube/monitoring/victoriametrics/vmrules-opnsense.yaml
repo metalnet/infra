@@ -1,13 +1,13 @@
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMRule
 metadata:
-  name: mnbot-opnsense-firewall
+  name: metalnet-opnsense-firewall
   namespace: monitoring
   labels:
     app.kubernetes.io/part-of: monitoring
 spec:
   groups:
-    - name: mnbot-opnsense-firewall
+    - name: metalnet-opnsense-firewall
       interval: 1m
       rules:
         # --- the exporter itself ------------------------------------------------------------
