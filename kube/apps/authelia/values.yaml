@@ -1,7 +1,7 @@
 # Authelia Helm chart overrides for the single-replica SQLite deployment.
-# The application config/users file are in the sealed `authelia-config`
-# Secret (mounted via extraVolumes below); the chart's own ConfigMap/Secret
-# generation is disabled so the sealed config stays the single source.
+# Config is rendered by the chart into a ConfigMap (no secrets); crypto keys
+# come from the sealed `authelia-secrets` Secret via *_FILE envs; the users
+# file comes from the sealed `authelia-users` Secret.
 image:
   tag: "4.39.28"
 
@@ -32,42 +32,52 @@ pod:
       cpu: 500m
       memory: 256Mi
   extraVolumes:
-    - name: authelia-configuration
-      secret:
-        secretName: authelia-config
-        items:
-          - key: configuration.yml
-            path: configuration.yaml
     - name: authelia-users
       secret:
-        secretName: authelia-config
+        secretName: authelia-users
         items:
           - key: users_database.yml
             path: users_database.yml
-    - name: authelia-sqlite-data
-      persistentVolumeClaim:
-        claimName: authelia-data
   extraVolumeMounts:
-    - name: authelia-configuration
-      mountPath: /configuration.yaml
-      readOnly: true
     - name: authelia-users
       mountPath: /config/users_database.yml
       readOnly: true
-    - name: authelia-sqlite-data
-      mountPath: /data
 
 configMap:
-  disabled: true
   filters:
     disabled: true
+  theme: auto
+  totp:
+    issuer: metalnet
+  webauthn:
+    display_name: metalnet
+    enable_passkey_login: true
+  authentication_backend:
+    file:
+      enabled: true
+    password_reset:
+      disable: true
+    password_change:
+      disable: true
+  access_control:
+    default_policy: deny
+    rules:
+      - domain: auth.kube.metalnet.org
+        policy: bypass
+  session:
+    cookies:
+      - domain: kube.metalnet.org
+        subdomain: auth
+        default_redirection_url: https://homepage.kube.metalnet.org
+  storage:
+    local:
+      enabled: true
+  notifier:
+    filesystem:
+      enabled: true
 
 secret:
-  disabled: true
-  # Prevent the chart generating its own random Secret (secret.disabled does
-  # not suppress generation in chart 0.11.23); our sealed Secret is mounted
-  # via extraVolumes instead.
-  existingSecret: authelia-config
+  existingSecret: authelia-secrets
 
 persistence:
   enabled: true
