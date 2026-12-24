@@ -1,0 +1,89 @@
+# Authelia Helm chart values for the single-replica SQLite deployment.
+# The application config/users file are in the sealed `authelia-config`
+# Secret (mounted via extraVolumes below); the chart's own ConfigMap/Secret
+# generation is disabled so the sealed config stays the single source.
+image:
+  registry: docker.io
+  repository: authelia/authelia
+  tag: "4.39.28"
+  pullPolicy: IfNotPresent
+
+versionOverride: "4.39.28"
+
+pod:
+  kind: Deployment
+  replicas: 1
+  strategy:
+    type: Recreate
+  securityContext:
+    pod:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault
+    container:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  extraVolumes:
+    - name: authelia-configuration
+      secret:
+        secretName: authelia-config
+        items:
+          - key: configuration.yml
+            path: configuration.yaml
+    - name: authelia-users
+      secret:
+        secretName: authelia-config
+        items:
+          - key: users_database.yml
+            path: users_database.yml
+    - name: authelia-sqlite-data
+      persistentVolumeClaim:
+        claimName: authelia-data
+  extraVolumeMounts:
+    - name: authelia-configuration
+      mountPath: /configuration.yaml
+      readOnly: true
+    - name: authelia-users
+      mountPath: /config/users_database.yml
+      readOnly: true
+    - name: authelia-sqlite-data
+      mountPath: /data
+
+service:
+  type: ClusterIP
+  port: 9091
+
+ingress:
+  enabled: false
+  gatewayAPI:
+    enabled: false
+  traefikCRD:
+    enabled: false
+
+configMap:
+  disabled: true
+  filters:
+    disabled: true
+
+secret:
+  disabled: true
+  # Prevent the chart generating its own random Secret (secret.disabled does
+  # not suppress generation in chart 0.11.23); our sealed Secret is mounted
+  # via extraVolumes instead.
+  existingSecret: authelia-config
+
+persistence:
+  enabled: true
+  existingClaim: authelia-data
