@@ -1,3 +1,14 @@
 kumaUrl: https://uptime.kube.metalnet.org
 credentials:
   existingSecret: uptimekuma-reconciler-credentials
+
+# KMS's public route is behind Authelia forwardAuth, so its old auto-discovered
+# monitor on https://kms.kube.metalnet.org would only test the login page. Monitor
+# the in-cluster GUI Service directly instead; the HTTPRoute annotation is removed.
+staticMonitors:
+  enabled: true
+  monitors:
+    - name: KMS
+      type: http
+      url: http://kms-gui.kms.svc.cluster.local:8080/
+      interval: 60

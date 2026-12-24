@@ -68,7 +68,6 @@ metadata:
     gethomepage.dev/group: Applications
     gethomepage.dev/name: KMS
     gethomepage.dev/app: kms
-    uptime-kuma.io/monitor: "true"
 spec:
   parentRefs:
     - name: kms-gateway
