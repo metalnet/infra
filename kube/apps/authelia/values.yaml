@@ -58,6 +58,9 @@ configMap:
       disable: true
     password_change:
       disable: true
+  identity_validation:
+    elevated_session:
+      skip_second_factor: true
   access_control:
     default_policy: deny
     rules:
