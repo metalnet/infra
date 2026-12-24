@@ -18,6 +18,7 @@ metadata:
 spec:
   privateKey:
     algorithm: ECDSA
+    encoding: PKCS8
     size: 384
     rotationPolicy: Always
   secretName: proxmox-kube-metalnet-org-tls
