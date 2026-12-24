@@ -5,6 +5,9 @@ metadata:
   namespace: argocd
   annotations:
     cert-manager.io/cluster-issuer: cloudflare-acme-issuer
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "384"
+    cert-manager.io/private-key-rotation-policy: Always
 spec:
   gatewayClassName: traefik
   listeners:
@@ -27,6 +30,9 @@ metadata:
   namespace: argocd
   annotations:
     cert-manager.io/cluster-issuer: cloudflare-acme-issuer
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "384"
+    cert-manager.io/private-key-rotation-policy: Always
 spec:
   gatewayClassName: traefik
   listeners:

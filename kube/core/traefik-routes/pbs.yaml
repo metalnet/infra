@@ -25,6 +25,10 @@ metadata:
   name: pbs-tls-cert
   namespace: traefik
 spec:
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
   secretName: pbs-kube-metalnet-org-tls
   issuerRef:
     name: cloudflare-acme-issuer

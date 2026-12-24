@@ -16,6 +16,10 @@ metadata:
   name: proxmox-tls-cert
   namespace: traefik
 spec:
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
   secretName: proxmox-kube-metalnet-org-tls
   issuerRef:
     name: cloudflare-acme-issuer

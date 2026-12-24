@@ -25,6 +25,10 @@ metadata:
   name: ipmi-tls-cert
   namespace: traefik
 spec:
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
   secretName: ipmi-kube-metalnet-org-tls
   issuerRef:
     name: cloudflare-acme-issuer
