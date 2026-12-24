@@ -39,7 +39,13 @@ spec:
   rules:
     # VictoriaLogs' LogsQL API. A longer prefix than "/" wins over the catch-all, so
     # /select/logsql/* goes to vlsingle and everything else stays on vmsingle.
-    - backendRefs:
+    - filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: authelia-forwardauth
+      backendRefs:
         - name: vlsingle-vmks
           port: 9428
           kind: Service
@@ -48,7 +54,13 @@ spec:
         - path:
             type: PathPrefix
             value: /select/logsql
-    - backendRefs:
+    - filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: authelia-forwardauth
+      backendRefs:
         - name: vmsingle-vmks
           port: 8428
           kind: Service

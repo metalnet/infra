@@ -62,6 +62,12 @@ spec:
         - path:
             type: PathPrefix
             value: /dashboard/
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: authelia-forwardauth
       backendRefs:
         - name: api@internal
           port: 8080

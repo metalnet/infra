@@ -39,7 +39,13 @@ spec:
   hostnames:
     - "nle-ui.kube.metalnet.org"
   rules:
-    - backendRefs:
+    - filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: authelia-forwardauth
+      backendRefs:
         - name: nolongerevil-control
           port: 8081
           kind: Service
