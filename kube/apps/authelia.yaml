@@ -13,6 +13,10 @@ spec:
       releaseName: authelia
       valueFiles:
       - $values/kube/apps/authelia/values.yaml
+      # The chart's values.schema.json references an external schema
+      # (https://charts.authelia.com/definitions.json) which Helm in Argo CD
+      # cannot resolve; our values are still rendered and validated.
+      skipSchemaValidation: true
   - repoURL: https://github.com/metalnet/infra
     targetRevision: HEAD
     ref: values

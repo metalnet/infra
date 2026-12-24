@@ -77,6 +77,11 @@ configMap:
   notifier:
     filesystem:
       enabled: true
+  telemetry:
+    metrics:
+      enabled: true
+      serviceMonitor:
+        enabled: true
 
 secret:
   existingSecret: authelia-secrets
