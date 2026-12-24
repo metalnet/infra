@@ -46,3 +46,11 @@ unifiExporter:
     limits:
       cpu: "1"
       memory: 256Mi
+
+# One-time UOS 6.x migration: the Dec 16 failed 0.2.19 attempt left a fresh
+# Network DB in /data/unifi/data, so the 0.2.22 entrypoint left both copies
+# untouched and started on the empty DB. Force it to move the current copy
+# aside and restore the legacy /var/lib/unifi data; remove this once the
+# Network app is healthy.
+extraEnv:
+  UNIFI_FORCE_LEGACY_MIGRATION: "true"
