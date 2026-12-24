@@ -70,6 +70,8 @@ configMap:
         policy: two_factor
         subject: [["group:admins"]]
   session:
+    inactivity: 1 hour
+    expiration: 12 hours
     cookies:
       - domain: metalnet.org
         # chart builds authelia_url as <subdomain>.<domain>; the cookie domain
