@@ -65,6 +65,9 @@ configMap:
     rules:
       - domain: auth.kube.metalnet.org
         policy: bypass
+      - domain: kms.kube.metalnet.org
+        policy: two_factor
+        subject: [["group:admins"]]
   session:
     cookies:
       - domain: metalnet.org
