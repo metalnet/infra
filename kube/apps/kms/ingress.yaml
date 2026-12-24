@@ -69,6 +69,8 @@ metadata:
     gethomepage.dev/name: KMS
     gethomepage.dev/app: kms
     uptime-kuma.io/monitor: "true"
+    # Public route is behind Authelia forwardAuth; monitor the in-cluster GUI instead.
+    uptime-kuma.io/monitor-url: "http://kms-gui.kms.svc.cluster.local:8080/"
 spec:
   parentRefs:
     - name: kms-gateway
