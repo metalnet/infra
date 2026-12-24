@@ -1,0 +1,86 @@
+# Authelia Helm chart overrides for the single-replica SQLite deployment.
+# Config is rendered by the chart into a ConfigMap (no secrets); crypto keys
+# come from the sealed `authelia-secrets` Secret via *_FILE envs; the users
+# file comes from the sealed `authelia-users` Secret.
+image:
+  tag: "4.39.28"
+
+versionOverride: "4.39.28"
+
+pod:
+  kind: Deployment
+  strategy:
+    type: Recreate
+  securityContext:
+    pod:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault
+    container:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  extraVolumes:
+    - name: authelia-users
+      secret:
+        secretName: authelia-users
+        items:
+          - key: users_database.yml
+            path: users_database.yml
+  extraVolumeMounts:
+    - name: authelia-users
+      mountPath: /config/users_database.yml
+      readOnly: true
+
+configMap:
+  filters:
+    disabled: true
+  theme: auto
+  totp:
+    issuer: metalnet
+  webauthn:
+    display_name: metalnet
+    enable_passkey_login: true
+  authentication_backend:
+    file:
+      enabled: true
+    password_reset:
+      disable: true
+    password_change:
+      disable: true
+  access_control:
+    default_policy: deny
+    rules:
+      - domain: auth.kube.metalnet.org
+        policy: bypass
+  session:
+    cookies:
+      - domain: metalnet.org
+        # chart builds authelia_url as <subdomain>.<domain>; the cookie domain
+        # stays metalnet.org so the session is shared across *.metalnet.org
+        subdomain: auth.kube
+        default_redirection_url: https://www.metalnet.org
+  storage:
+    local:
+      enabled: true
+  notifier:
+    filesystem:
+      enabled: true
+
+secret:
+  existingSecret: authelia-secrets
+
+persistence:
+  enabled: true
+  existingClaim: authelia-data
