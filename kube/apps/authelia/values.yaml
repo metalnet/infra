@@ -1,18 +1,14 @@
-# Authelia Helm chart values for the single-replica SQLite deployment.
+# Authelia Helm chart overrides for the single-replica SQLite deployment.
 # The application config/users file are in the sealed `authelia-config`
 # Secret (mounted via extraVolumes below); the chart's own ConfigMap/Secret
 # generation is disabled so the sealed config stays the single source.
 image:
-  registry: docker.io
-  repository: authelia/authelia
   tag: "4.39.28"
-  pullPolicy: IfNotPresent
 
 versionOverride: "4.39.28"
 
 pod:
   kind: Deployment
-  replicas: 1
   strategy:
     type: Recreate
   securityContext:
@@ -62,15 +58,7 @@ pod:
       mountPath: /data
 
 service:
-  type: ClusterIP
   port: 9091
-
-ingress:
-  enabled: false
-  gatewayAPI:
-    enabled: false
-  traefikCRD:
-    enabled: false
 
 configMap:
   disabled: true
