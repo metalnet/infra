@@ -40,7 +40,7 @@ pod:
             path: users_database.yml
   extraVolumeMounts:
     - name: authelia-users
-      mountPath: /config/users_database.yml
+      mountPath: /config/users
       readOnly: true
 
 configMap:
@@ -55,6 +55,7 @@ configMap:
   authentication_backend:
     file:
       enabled: true
+      path: /config/users/users_database.yml
     password_reset:
       disable: true
     password_change:
