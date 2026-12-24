@@ -44,8 +44,6 @@ pod:
       readOnly: true
 
 configMap:
-  filters:
-    disabled: true
   theme: auto
   totp:
     issuer: metalnet
@@ -78,6 +76,49 @@ configMap:
   notifier:
     filesystem:
       enabled: true
+  identity_providers:
+    oidc:
+      enabled: true
+      hmac_secret:
+        path: /secrets/oidc/hmac.key
+      jwks:
+        - algorithm: RS256
+          use: sig
+          key:
+            path: /secrets/oidc/jwks.pem
+      clients:
+        - client_id: proxmox
+          client_name: Proxmox VE
+          client_secret:
+            path: /secrets/oidc/proxmox.client_secret
+          public: false
+          authorization_policy: two_factor
+          require_pkce: true
+          pkce_challenge_method: S256
+          redirect_uris:
+            - https://proxmox.kube.metalnet.org
+          scopes: [openid, profile, email, groups]
+          response_types: [code]
+          grant_types: [authorization_code]
+          access_token_signed_response_alg: none
+          userinfo_signed_response_alg: none
+          token_endpoint_auth_method: client_secret_basic
+        - client_id: pbs
+          client_name: Proxmox Backup Server
+          client_secret:
+            path: /secrets/oidc/pbs.client_secret
+          public: false
+          authorization_policy: two_factor
+          require_pkce: true
+          pkce_challenge_method: S256
+          redirect_uris:
+            - https://pbs.kube.metalnet.org
+          scopes: [openid, profile, email, groups]
+          response_types: [code]
+          grant_types: [authorization_code]
+          access_token_signed_response_alg: none
+          userinfo_signed_response_alg: none
+          token_endpoint_auth_method: client_secret_basic
   telemetry:
     metrics:
       enabled: true
@@ -86,6 +127,9 @@ configMap:
 
 secret:
   existingSecret: authelia-secrets
+  additionalSecrets:
+    authelia-oidc:
+      path: oidc
 
 persistence:
   enabled: true
