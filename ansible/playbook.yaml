@@ -37,8 +37,63 @@
         mode: '0644'
       notify:
         - Restart rsyslog
+    - name: Ensure sshd_config.d exists
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+    - name: Ensure managed SSH directory exists
+      ansible.builtin.file:
+        path: "{{ ssh_key_home }}/.ssh"
+        state: directory
+        owner: "{{ ssh_key_user }}"
+        group: "{{ ssh_key_group }}"
+        mode: '0700'
+    # Written before the sshd drop-in so a newly added key is usable before password
+    # authentication is turned off. The existing authorized_keys file is deliberately left
+    # alone: Proxmox keeps the cluster nodes' root keys there (pvecm / inter-node SSH).
+    # Managed keys go in a separate file in the login user's own .ssh, listed in
+    # AuthorizedKeysFile: /root/.ssh on the PVE nodes, /home/debian/.ssh on mndev.
+    - name: Install managed SSH public keys
+      ansible.builtin.copy:
+        dest: "{{ ssh_key_home }}/.ssh/authorized_keys_metalnet"
+        content: |
+          {% for key in ssh_public_keys %}
+          {{ key }}
+          {% endfor %}
+        owner: "{{ ssh_key_user }}"
+        group: "{{ ssh_key_group }}"
+        mode: '0600'
+      notify:
+        - Validate and reload ssh
+    - name: Install metalnet sshd hardening drop-in
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-metalnet-hardening.conf
+        content: |
+          # Managed by ansible/playbook.yaml - do not edit on the host.
+          PubkeyAuthentication yes
+          AuthorizedKeysFile .ssh/authorized_keys .ssh/authorized_keys_metalnet
+          {% if ssh_enforce_key_only | bool %}
+          PermitRootLogin prohibit-password
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          {% endif %}
+        owner: root
+        group: root
+        mode: '0644'
+      notify:
+        - Validate and reload ssh
   handlers:
     - name: Restart rsyslog
       ansible.builtin.systemd_service:
         name: rsyslog
         state: restarted
+    - name: Validate and reload ssh
+      ansible.builtin.shell: |
+        set -e
+        sshd -t
+        systemctl reload ssh
+      args:
+        executable: /bin/bash
