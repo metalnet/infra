@@ -35,8 +35,7 @@ metadata:
     gethomepage.dev/group: Applications
     gethomepage.dev/name: Komodo
     gethomepage.dev/app: komodo
-    # Intentionally no uptime-kuma.io/monitor annotation yet: the reconciler currently
-    # duplicates a newly created monitor on its next pass. Add it once that is fixed.
+    uptime-kuma.io/monitor: "true"
 spec:
   parentRefs:
     - name: komodo-gateway
