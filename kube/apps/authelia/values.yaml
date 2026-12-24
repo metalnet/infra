@@ -66,9 +66,11 @@ configMap:
         policy: bypass
   session:
     cookies:
-      - domain: kube.metalnet.org
-        subdomain: auth
-        default_redirection_url: https://homepage.kube.metalnet.org
+      - domain: metalnet.org
+        # chart builds authelia_url as <subdomain>.<domain>; the cookie domain
+        # stays metalnet.org so the session is shared across *.metalnet.org
+        subdomain: auth.kube
+        default_redirection_url: https://www.metalnet.org
   storage:
     local:
       enabled: true
