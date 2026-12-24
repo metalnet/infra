@@ -25,6 +25,11 @@ metadata:
   name: unifi-tls-cert
   namespace: unifi
 spec:
+  privateKey:
+    algorithm: ECDSA
+    encoding: PKCS8
+    size: 384
+    rotationPolicy: Always
   secretName: unifi-kube-metalnet-org-tls
   issuerRef:
     name: cloudflare-acme-issuer
