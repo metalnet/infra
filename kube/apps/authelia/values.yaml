@@ -130,6 +130,20 @@ configMap:
           access_token_signed_response_alg: none
           userinfo_signed_response_alg: none
           token_endpoint_auth_method: client_secret_basic
+        - client_id: argocd
+          client_name: Argo CD
+          client_secret:
+            path: /secrets/oidc-clients/argocd/client-secret
+          public: false
+          authorization_policy: two_factor
+          redirect_uris:
+            - https://argocd.kube.metalnet.org/auth/callback
+          scopes: [openid, groups, email]
+          response_types: [code]
+          grant_types: [authorization_code]
+          access_token_signed_response_alg: none
+          userinfo_signed_response_alg: none
+          token_endpoint_auth_method: client_secret_basic
   telemetry:
     metrics:
       enabled: true
@@ -141,6 +155,8 @@ secret:
   additionalSecrets:
     authelia-oidc:
       path: oidc
+    authelia-oidc-argocd:
+      path: oidc-clients/argocd
 
 persistence:
   enabled: true
