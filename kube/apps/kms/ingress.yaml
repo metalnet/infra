@@ -69,6 +69,7 @@ metadata:
     gethomepage.dev/name: KMS
     gethomepage.dev/app: kms
     uptime-kuma.io/monitor: "true"
+    uptime-kuma.io/monitor-path: "/readyz"
 spec:
   parentRefs:
     - name: kms-gateway
@@ -77,6 +78,16 @@ spec:
   hostnames:
     - "kms.kube.metalnet.org"
   rules:
+    # Unauthenticated readiness endpoint for Uptime Kuma (py-kms returns 200 "OK" on /readyz).
+    - matches:
+        - path:
+            type: Exact
+            value: /readyz
+      backendRefs:
+        - name: kms-gui
+          port: 8080
+          kind: Service
+          group: ""
     - matches:
         - path:
             type: PathPrefix
