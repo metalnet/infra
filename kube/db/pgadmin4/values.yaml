@@ -1,0 +1,47 @@
+# pgAdmin 4 values for the official pgadmin4-helm chart (0.30-style values).
+# Chart 9.18.0 defaults to image 9.18.0; pin the current 9.20.0 image.
+fullname: pgadmin4
+image:
+  tag: "9.20.0"
+
+auth:
+  email: michael.shogren@gmail.com
+  # SealedSecret kube/db/pgadmin4/secret.yaml holds the password (key password).
+  existingSecret: pgadmin4-auth
+  passwordKey: password
+
+strategy:
+  type: Recreate
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: replicated
+  accessModes:
+    - ReadWriteOnce
+
+service:
+  port: 80
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 1Gi
+
+# Pre-seed the pg-idle cluster connection (password is entered on first use).
+serverDefinitions:
+  enabled: true
+  data:
+    "1":
+      Name: pg-idle
+      Group: Servers
+      Host: pg-idle-rw.postgres.svc.cluster.local
+      Port: 5432
+      MaintenanceDB: app
+      Username: app
+      ConnectionParameters:
+        sslmode: prefer
+        connect_timeout: 10

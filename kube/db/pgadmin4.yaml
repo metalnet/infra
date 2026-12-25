@@ -1,0 +1,33 @@
+# pgAdmin 4 for the PostgreSQL clusters in kube/db (currently pg-idle).
+# Uses the official chart (OCI) and manifests from kube/db/pgadmin4.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pgadmin4
+  namespace: argocd
+spec:
+  project: default
+  sources:
+  - repoURL: docker.io/dpage
+    chart: pgadmin4-helm
+    targetRevision: 9.18.0
+    helm:
+      releaseName: pgadmin4
+      valueFiles:
+      - $values/kube/db/pgadmin4/values.yaml
+  - repoURL: https://github.com/metalnet/infra.git
+    targetRevision: HEAD
+    ref: values
+  - repoURL: https://github.com/metalnet/infra
+    targetRevision: HEAD
+    path: kube/db/pgadmin4
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: postgres
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+      enabled: true
+    syncOptions:
+      - CreateNamespace=true

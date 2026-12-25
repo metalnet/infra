@@ -1,0 +1,56 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: pgadmin4-gateway
+  namespace: postgres
+  annotations:
+    cert-manager.io/cluster-issuer: cloudflare-acme-issuer
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-encoding: PKCS8
+    cert-manager.io/private-key-size: "384"
+    cert-manager.io/private-key-rotation-policy: Always
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: websecure
+      protocol: HTTPS
+      hostname: "pgadmin4.kube.metalnet.org"
+      port: 8443
+      allowedRoutes:
+        namespaces:
+          from: Same
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: pgadmin4-kube-metalnet-org-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: pgadmin4-http-route
+  namespace: postgres
+  annotations:
+    gethomepage.dev/href: "https://pgadmin4.kube.metalnet.org"
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Databases
+    gethomepage.dev/name: pgAdmin 4
+    gethomepage.dev/app: pgadmin4
+    uptime-kuma.io/monitor: "true"
+    uptime-kuma.io/monitor-path: "/misc/ping"
+spec:
+  parentRefs:
+    - name: pgadmin4-gateway
+      namespace: postgres
+      sectionName: websecure
+  hostnames:
+    - "pgadmin4.kube.metalnet.org"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: pgadmin4
+          port: 80
+          kind: Service
+          group: ""
