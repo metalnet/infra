@@ -1,5 +1,5 @@
-# Measuring idle resource usage of a distributed (3-instance, one per node if
-# possible) CloudNativePG PostgreSQL cluster. No application uses it yet.
+# Measuring idle resource usage of a distributed (3-instance, one per node) CloudNativePG
+# PostgreSQL cluster. No application uses it yet.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
@@ -21,4 +21,6 @@ spec:
   affinity:
     enablePodAntiAffinity: true
     topologyKey: kubernetes.io/hostname
-    podAntiAffinityType: preferred
+    # required = never two instances on one node; a replacement stays Pending while
+    # only two nodes are schedulable (the remaining two instances keep running).
+    podAntiAffinityType: required

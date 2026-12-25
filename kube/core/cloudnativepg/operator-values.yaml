@@ -6,3 +6,8 @@ resources:
   limits:
     cpu: 200m
     memory: 256Mi
+
+# PodMonitor for the operator's own metrics (port 8080); the VictoriaMetrics
+# operator converts it to a VMPodScrape.
+monitoring:
+  podMonitorEnabled: true
