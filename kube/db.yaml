@@ -1,0 +1,22 @@
+# Parent application for database workloads under kube/db (like core for kube/core).
+# root-bootstrap reads only files directly in kube/, so new kube/db/*.yaml
+# Applications are picked up through this one.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: db
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/metalnet/infra.git
+    path: kube/db
+    targetRevision: HEAD
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      enabled: true
