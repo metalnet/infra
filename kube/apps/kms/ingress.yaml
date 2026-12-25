@@ -69,7 +69,7 @@ metadata:
     gethomepage.dev/name: KMS
     gethomepage.dev/app: kms
     uptime-kuma.io/monitor: "true"
-    uptime-kuma.io/monitor-url: "https://kms.kube.metalnet.org/readyz"
+    uptime-kuma.io/monitor-path: "/readyz"
 spec:
   parentRefs:
     - name: kms-gateway
