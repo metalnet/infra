@@ -30,7 +30,8 @@ metadata:
   name: nle-ui-http-route
   namespace: homeassistant
   annotations:
-    uptimekuma.io/monitor: "true"
+    uptime-kuma.io/monitor: "true"
+    uptime-kuma.io/monitor-path: "/health"
 spec:
   parentRefs:
     - name: nle-ui-gateway
@@ -39,7 +40,23 @@ spec:
   hostnames:
     - "nle-ui.kube.metalnet.org"
   rules:
-    - backendRefs:
+    # Unauthenticated health endpoint for uptime monitoring.
+    - matches:
+        - path:
+            type: Exact
+            value: /health
+      backendRefs:
+        - name: nolongerevil-control
+          port: 8081
+          kind: Service
+          group: ""
+    - filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: authelia-forwardauth
+      backendRefs:
         - name: nolongerevil-control
           port: 8081
           kind: Service
@@ -48,3 +65,14 @@ spec:
         - path:
             type: PathPrefix
             value: /
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: authelia-forwardauth
+  namespace: homeassistant
+spec:
+  forwardAuth:
+    address: http://authelia.authelia.svc.cluster.local:80/api/authz/forward-auth
+    trustForwardHeader: true
+    authResponseHeaders: [Remote-User, Remote-Groups, Remote-Email, Remote-Name]

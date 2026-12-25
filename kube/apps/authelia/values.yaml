@@ -66,6 +66,9 @@ configMap:
     rules:
       - domain: auth.kube.metalnet.org
         policy: bypass
+      - domain: nle-ui.kube.metalnet.org
+        policy: two_factor
+        subject: [["group:admins"]]
       - domain: kms.kube.metalnet.org
         policy: two_factor
         subject: [["group:admins"]]
