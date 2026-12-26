@@ -36,7 +36,7 @@ metadata:
     gethomepage.dev/name: Piraeus
     gethomepage.dev/app: piraeus-datastore
     uptime-kuma.io/monitor: "true"
-    uptime-kuma.io/monitor-path: "/ui/"
+    uptime-kuma.io/monitor-path: "/health"
 spec:
   parentRefs:
     - name: piraeus-gateway
@@ -45,11 +45,11 @@ spec:
   hostnames:
     - "piraeus.kube.metalnet.org"
   rules:
-    # Unauthenticated LINSTOR UI index for uptime monitoring.
+    # Unauthenticated linstor-controller health endpoint for uptime monitoring.
     - matches:
         - path:
             type: Exact
-            value: /ui/
+            value: /health
       backendRefs:
         - name: linstor-controller
           port: 3370
