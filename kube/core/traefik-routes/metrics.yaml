@@ -50,8 +50,8 @@ spec:
           port: 8428
           kind: Service
           group: ""
-    # Proxmox's pvestatd pushes InfluxDB v2 metrics (POST /api/v2/write) from the
-    # pve host; bypass Authelia only for that path and only from 192.168.10.3.
+    # Proxmox's pvestatd pushes InfluxDB v2 metrics (POST /api/v2/write) from each
+    # Proxmox node; bypass Authelia only for that path and only from those hosts.
     - matches:
         - path:
             type: Exact
@@ -120,3 +120,5 @@ spec:
   ipAllowList:
     sourceRange:
       - 192.168.10.3/32
+      - 192.168.10.4/32
+      - 192.168.10.5/32
