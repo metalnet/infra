@@ -3,12 +3,15 @@ kind: PersistentVolumeClaim
 metadata:
   name: tessera-data
   namespace: homeassistant
+  annotations:
+    # The ESPHome/ESP-IDF build caches for a screen build fill 5Gi quickly
+    # (2026-12-26: kitchen build hit ENOSPC at 5Gi); allow in-place growth.
 spec:
   accessModes: ["ReadWriteOnce"]
   storageClassName: replicated
   resources:
     requests:
-      storage: 5Gi
+      storage: 20Gi
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
