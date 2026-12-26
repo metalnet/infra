@@ -73,7 +73,9 @@ spec:
               memory: 256Mi
             limits:
               cpu: "2"
-              memory: 2Gi
+              # ESP-IDF compiles main.cpp at ~1.4 GiB per compiler (up to 2 here);
+              # 2Gi left only ~1.7 GB free for builds and risked OOM.
+              memory: 6Gi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
