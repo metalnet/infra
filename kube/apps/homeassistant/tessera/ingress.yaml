@@ -1,0 +1,60 @@
+# The Tessera page itself is reached through Home Assistant's hass_ingress sidebar panel
+# (URL http://tessera.homeassistant.svc.cluster.local), which handles the HA login.
+# This Gateway/HTTPRoute exists only for the Uptime Kuma health check through Traefik.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: tessera-gateway
+  namespace: homeassistant
+  annotations:
+    cert-manager.io/cluster-issuer: cloudflare-acme-issuer
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-encoding: PKCS8
+    cert-manager.io/private-key-size: "384"
+    cert-manager.io/private-key-rotation-policy: Always
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: websecure
+      protocol: HTTPS
+      hostname: "tessera.kube.metalnet.org"
+      port: 8443
+      allowedRoutes:
+        namespaces:
+          from: Same
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: tessera-kube-metalnet-org-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tessera-http-route
+  namespace: homeassistant
+  annotations:
+    gethomepage.dev/href: "https://hass.kube.metalnet.org/tessera"
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Applications
+    gethomepage.dev/name: Tessera
+    gethomepage.dev/app: tessera
+    uptime-kuma.io/monitor: "true"
+    uptime-kuma.io/monitor-path: "/health"
+spec:
+  parentRefs:
+    - name: tessera-gateway
+      namespace: homeassistant
+      sectionName: websecure
+  hostnames:
+    - "tessera.kube.metalnet.org"
+  rules:
+    # Only the health endpoint; there is no unauthenticated catch-all (the UI is via hass_ingress).
+    - matches:
+        - path:
+            type: Exact
+            value: /health
+      backendRefs:
+        - name: tessera
+          port: 80
+          kind: Service
+          group: ""
