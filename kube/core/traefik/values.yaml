@@ -59,6 +59,10 @@ service:
   annotations:
     metallb.io/loadBalancerIPs: 192.168.10.70
     metallb.io/allow-shared-ip: "traefik"
+  spec:
+    # Preserve the real client IP through the LB; the default Cluster policy
+    # SNATs it to a node IP, which makes IP allowlists (and auth logs) useless.
+    externalTrafficPolicy: Local
   additionalServices:
     metrics:
       labels:
