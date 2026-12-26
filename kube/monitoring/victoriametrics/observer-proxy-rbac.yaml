@@ -1,0 +1,25 @@
+# Let the read-only observer query VictoriaMetrics/VictoriaLogs through the
+# Kubernetes API service proxy (GET-only), without a public credential.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: mnbot-observer-metrics-proxy
+  namespace: monitoring
+rules:
+  - apiGroups: [""]
+    resources: ["services/proxy"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mnbot-observer-metrics-proxy
+  namespace: monitoring
+subjects:
+  - kind: ServiceAccount
+    name: mnbot-observer
+    namespace: mnbot-observer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: mnbot-observer-metrics-proxy
