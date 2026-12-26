@@ -1,0 +1,17 @@
+# Scrape the PostgreSQL instances' metrics (port 9187 on each cnpg pod). The
+# VictoriaMetrics operator converts this PodMonitor into a VMPodScrape for
+# vmagent, as it does for the ServiceMonitors in unifi and authelia.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: pg-idle
+  namespace: postgres
+spec:
+  selector:
+    matchLabels:
+      cnpg.io/cluster: pg-idle
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
