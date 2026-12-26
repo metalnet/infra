@@ -82,6 +82,26 @@ spec:
               value: /config/keys/core.key
             - name: KOMODO_PERIPHERY_PUBLIC_KEYS
               value: file:/config/keys/periphery.pub
+            # OIDC login through Authelia (client `komodo`, docs/oidc): the redirect URI is built from
+            # KOMODO_HOST, so it is https://komodo.kube.metalnet.org/auth/oidc/callback. Local auth stays on as
+            # the fallback. Authelia's `groups` claim maps to Komodo groups; `admins` logs in as admin.
+            - name: KOMODO_OIDC_ENABLED
+              value: "true"
+            - name: KOMODO_OIDC_PROVIDER
+              value: https://auth.kube.metalnet.org
+            - name: KOMODO_OIDC_CLIENT_ID
+              value: komodo
+            - name: KOMODO_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: komodo-secrets
+                  key: oidc-client-secret
+            - name: KOMODO_OIDC_GROUPS_CLAIM
+              value: groups
+            - name: KOMODO_OIDC_ALLOWED_GROUPS
+              value: admins
+            - name: KOMODO_OIDC_ADMIN_GROUPS
+              value: admins
             - name: KOMODO_JWT_SECRET
               valueFrom:
                 secretKeyRef:
