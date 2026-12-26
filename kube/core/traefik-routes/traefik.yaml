@@ -36,6 +36,7 @@ metadata:
     gethomepage.dev/name: Traefik
     gethomepage.dev/app: traefik
     uptime-kuma.io/monitor: "true"
+    uptime-kuma.io/monitor-path: "/ping"
 spec:
   parentRefs:
     - name: traefik-gateway
@@ -44,6 +45,16 @@ spec:
   hostnames:
     - "traefik.kube.metalnet.org"
   rules:
+    # Unauthenticated Traefik ping handler for uptime monitoring.
+    - matches:
+        - path:
+            type: Exact
+            value: /ping
+      backendRefs:
+        - name: ping@internal
+          port: 8080
+          kind: TraefikService
+          group: traefik.io
     - matches:
         - path:
             type: Exact
@@ -62,8 +73,25 @@ spec:
         - path:
             type: PathPrefix
             value: /dashboard/
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: authelia-forwardauth
       backendRefs:
         - name: api@internal
           port: 8080
           kind: TraefikService
           group: traefik.io
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: authelia-forwardauth
+  namespace: traefik
+spec:
+  forwardAuth:
+    address: http://authelia.authelia.svc.cluster.local:80/api/authz/forward-auth
+    trustForwardHeader: true
+    authResponseHeaders: [Remote-User, Remote-Groups, Remote-Email, Remote-Name]
