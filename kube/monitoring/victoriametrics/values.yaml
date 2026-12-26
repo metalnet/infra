@@ -22,6 +22,11 @@ vmsingle:
   spec:
     # Protect the delete API with a key read from a mounted Secret file; reads and
     # in-cluster clients are unaffected. The sealed Secret holds the key.
+    # To delete series, pass authKey=<deleteAuthKey> to
+    # /api/v1/admin/tsdb/delete_series (POST, match[]=...). Read the key from the
+    # controller-created Secret:
+    #   kubectl -n monitoring get secret vmsingle-delete-auth \
+    #     -o jsonpath='{.data.deleteAuthKey}' | base64 -d
     extraArgs:
       deleteAuthKey: file:///etc/vmsingle/delete-auth/deleteAuthKey
     volumes:
