@@ -35,6 +35,7 @@ metadata:
     gethomepage.dev/group: Databases
     gethomepage.dev/name: pgAdmin 4
     gethomepage.dev/app: pgadmin4
+    gethomepage.dev/pod-selector: "app=pgadmin4"
     uptime-kuma.io/monitor: "true"
     uptime-kuma.io/monitor-path: "/misc/ping"
 spec:
