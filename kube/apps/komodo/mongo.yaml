@@ -63,6 +63,12 @@ spec:
             requests: { cpu: 100m, memory: 256Mi }
             limits: { cpu: "1", memory: 1Gi }
           securityContext:
+            # Run as mongodb (uid/gid 999) directly: the image's entrypoint only chowns /data/db and
+            # gosu's when it starts as root, which the dropped capabilities forbid. Non-root it
+            # skips both; kubelet's fsGroup: 999 makes the volume group-writable (CSIDriver
+            # linstor.csi.linbit.com has fsGroupPolicy: File).
+            runAsUser: 999
+            runAsGroup: 999
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
