@@ -11,19 +11,3 @@ spec:
     - name: http
       port: 80
       targetPort: proxy
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: tessera-camera
-  namespace: homeassistant
-  annotations:
-    metallb.io/loadBalancerIPs: 192.168.10.74
-spec:
-  type: LoadBalancer
-  selector:
-    app: tessera
-  ports:
-    - name: camera
-      port: 8098
-      targetPort: camera

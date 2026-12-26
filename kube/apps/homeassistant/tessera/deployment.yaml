@@ -24,9 +24,6 @@ spec:
         - name: tessera
           image: ghcr.io/maxgramser/homeassistant_espscreen:0.4.132
           imagePullPolicy: IfNotPresent
-          ports:
-            - name: camera
-              containerPort: 8098
           env:
             # Outside the Supervisor: read the token file and bind the page to 127.0.0.1.
             - name: SCREEN_DEV
@@ -39,8 +36,6 @@ spec:
               value: /config
             - name: SCREEN_DATA
               value: /data
-            - name: SCREEN_CAMERA_URL
-              value: http://192.168.10.74:8098
             - name: TZ
               value: America/Edmonton
           volumeMounts:
