@@ -121,3 +121,24 @@ kubeScheduler:
 kubeEtcd:
   vmScrape:
     enabled: false
+
+# Rules the chart ships whose selectors cannot match anything in this cluster.
+# Each was checked against VictoriaMetrics on 2026-12-13, not against the rule text:
+defaultRules:
+  rules:
+    # kube_job_failed does not exist (0 series), so this rule can never fire. Disabled and
+    # replaced by KopiaMaintenanceJobFailed in vmrules-jobs.yaml, which watches the metric that
+    # does exist and only the latest run - see that file for why.
+    KubeJobFailed:
+      enabled: false
+    # grpc_server_handling_seconds_bucket does not exist here (0 series). etcd latency is
+    # still covered by etcdHighFsyncDurations, which works.
+    etcdGRPCRequestsSlow:
+      enabled: false
+
+# NodeSystemdServiceCrashlooping needs node_systemd_service_restart_total, which node_exporter
+# only exposes with this collector enabled. Without it a crash-looping unit on pve or opnsense
+# is silent.
+prometheus-node-exporter:
+  extraArgs:
+    - --collector.systemd.enable-restarts-metrics
