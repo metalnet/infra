@@ -75,9 +75,6 @@ configMap:
       - domain: piraeus.kube.metalnet.org
         policy: two_factor
         subject: [["group:admins"]]
-      - domain: metrics.kube.metalnet.org
-        policy: two_factor
-        subject: [["group:admins"]]
       - domain: kms.kube.metalnet.org
         policy: two_factor
         subject: [["group:admins"]]
