@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: komodo
+  namespace: argocd
+spec:
+  project: apps
+  sources:
+  - repoURL: https://github.com/metalnet/infra
+    targetRevision: HEAD
+    path: kube/apps/komodo
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: komodo
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+      enabled: true
+    syncOptions:
+      - CreateNamespace=true
