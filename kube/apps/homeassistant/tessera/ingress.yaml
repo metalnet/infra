@@ -38,6 +38,7 @@ metadata:
     gethomepage.dev/group: Applications
     gethomepage.dev/name: Tessera
     gethomepage.dev/app: tessera
+    gethomepage.dev/pod-selector: "app=tessera"
     uptime-kuma.io/monitor: "true"
     uptime-kuma.io/monitor-path: "/health"
 spec:
