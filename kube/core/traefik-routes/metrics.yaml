@@ -52,7 +52,14 @@ spec:
           group: ""
     # VictoriaLogs' LogsQL API. A longer prefix than "/" wins over the catch-all, so
     # /select/logsql/* goes to vlsingle and everything else stays on vmsingle.
-    - backendRefs:
+    # Only the logs API is behind Authelia; metrics queries/writes stay open on the LAN.
+    - filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: authelia-forwardauth
+      backendRefs:
         - name: vlsingle-vmks
           port: 9428
           kind: Service
@@ -70,3 +77,14 @@ spec:
         - path:
             type: PathPrefix
             value: /
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: authelia-forwardauth
+  namespace: monitoring
+spec:
+  forwardAuth:
+    address: http://authelia.authelia.svc.cluster.local:80/api/authz/forward-auth
+    trustForwardHeader: true
+    authResponseHeaders: [Remote-User, Remote-Groups, Remote-Email, Remote-Name]
