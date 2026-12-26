@@ -72,6 +72,9 @@ configMap:
       - domain: traefik.kube.metalnet.org
         policy: two_factor
         subject: [["group:admins"]]
+      - domain: tessera.kube.metalnet.org
+        policy: two_factor
+        subject: [["group:admins"]]
       - domain: kms.kube.metalnet.org
         policy: two_factor
         subject: [["group:admins"]]

@@ -1,0 +1,121 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tessera
+  namespace: homeassistant
+  labels:
+    app: tessera
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: tessera
+  template:
+    metadata:
+      labels:
+        app: tessera
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: tessera
+          image: ghcr.io/maxgramser/homeassistant_espscreen:0.4.132
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: camera
+              containerPort: 8098
+          env:
+            # Outside the Supervisor: read the token file and bind the page to 127.0.0.1.
+            - name: SCREEN_DEV
+              value: "1"
+            - name: HA_API
+              value: http://hass-home-assistant.homeassistant.svc.cluster.local:8080/api
+            - name: HA_TOKEN_FILE
+              value: /run/secrets/ha_token
+            - name: ESPHOME_CONFIG
+              value: /config
+            - name: SCREEN_DATA
+              value: /data
+            - name: SCREEN_CAMERA_URL
+              value: http://192.168.10.74:8098
+            - name: TZ
+              value: America/Edmonton
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: esphome
+              mountPath: /config
+            - name: ha-token
+              mountPath: /run/secrets/ha_token
+              subPath: ha_token
+              readOnly: true
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8100
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8100
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8100
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+        # Tessera serves its page on 127.0.0.1:8099 only outside the Supervisor; this forwards
+        # the pod's proxy port to it so Traefik can reach the page.
+        - name: proxy
+          image: docker.io/alpine/socat:1.8.1.3
+          command:
+            - /bin/sh
+            - -c
+            - exec socat TCP-LISTEN:8100,fork,reuseaddr TCP:127.0.0.1:8099
+          ports:
+            - name: proxy
+              containerPort: 8100
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: tessera-data
+        - name: esphome
+          persistentVolumeClaim:
+            claimName: tessera-esphome
+        - name: ha-token
+          secret:
+            secretName: tessera-ha-token
+            defaultMode: 0444
+            items:
+              - key: token
+                path: ha_token

@@ -1,0 +1,23 @@
+# Tessera Screen Manager, standalone (Container) mode, next to Home Assistant.
+# Upstream: https://github.com/MaxGramser/homeassistant_espscreen
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tessera
+  namespace: argocd
+spec:
+  project: homeassistant
+  source:
+    repoURL: https://github.com/metalnet/infra.git
+    path: kube/apps/homeassistant/tessera
+    targetRevision: HEAD
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: homeassistant
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      enabled: true
+    syncOptions:
+      - CreateNamespace=true
