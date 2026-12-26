@@ -19,6 +19,22 @@ vmsingle:
     persistentVolume:
       extraLabels:
         velero.io/exclude-from-backup: true
+  spec:
+    # Protect the delete API with a key read from a mounted Secret file; reads and
+    # in-cluster clients are unaffected. The sealed Secret holds the key.
+    extraArgs:
+      deleteAuthKey: file:///etc/vmsingle/delete-auth/deleteAuthKey
+    volumes:
+      - name: delete-auth
+        secret:
+          secretName: vmsingle-delete-auth
+          items:
+            - key: deleteAuthKey
+              path: deleteAuthKey
+    volumeMounts:
+      - name: delete-auth
+        mountPath: /etc/vmsingle/delete-auth
+        readOnly: true
 
 vmagent:
   spec:
