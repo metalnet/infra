@@ -1,3 +1,6 @@
+# The Tessera page itself is reached through Home Assistant's hass_ingress sidebar panel
+# (URL http://tessera.homeassistant.svc.cluster.local), which handles the HA login.
+# This Gateway/HTTPRoute exists only for the Uptime Kuma health check through Traefik.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -30,7 +33,7 @@ metadata:
   name: tessera-http-route
   namespace: homeassistant
   annotations:
-    gethomepage.dev/href: "https://tessera.kube.metalnet.org"
+    gethomepage.dev/href: "https://hass.kube.metalnet.org/tessera"
     gethomepage.dev/enabled: "true"
     gethomepage.dev/group: Applications
     gethomepage.dev/name: Tessera
@@ -45,7 +48,7 @@ spec:
   hostnames:
     - "tessera.kube.metalnet.org"
   rules:
-    # Unauthenticated health check for uptime monitoring.
+    # Only the health endpoint; there is no unauthenticated catch-all (the UI is via hass_ingress).
     - matches:
         - path:
             type: Exact
@@ -55,29 +58,3 @@ spec:
           port: 80
           kind: Service
           group: ""
-    - matches:
-        - path:
-            type: PathPrefix
-            value: /
-      filters:
-        - type: ExtensionRef
-          extensionRef:
-            group: traefik.io
-            kind: Middleware
-            name: authelia-forwardauth
-      backendRefs:
-        - name: tessera
-          port: 80
-          kind: Service
-          group: ""
----
-apiVersion: traefik.io/v1alpha1
-kind: Middleware
-metadata:
-  name: authelia-forwardauth
-  namespace: homeassistant
-spec:
-  forwardAuth:
-    address: http://authelia.authelia.svc.cluster.local:80/api/authz/forward-auth
-    trustForwardHeader: true
-    authResponseHeaders: [Remote-User, Remote-Groups, Remote-Email, Remote-Name]
