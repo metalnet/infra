@@ -124,7 +124,7 @@ grafana:
       name_attribute_path: name
       email_attribute_path: email
       use_pkce: true
-      role_attribute_path: "contains(groups[*], 'admins') && 'Grafana Admin' || 'Viewer'"
+      role_attribute_path: "contains(groups[*], 'admins') && 'GrafanaAdmin' || 'Viewer'"
       allow_assign_grafana_admin: true
       auth_style: InHeader
 
