@@ -1,6 +1,23 @@
 configs:
   params:
     server.insecure: true
+  cm:
+    url: https://argocd.kube.metalnet.org
+    oidc.config: |
+      name: Authelia
+      issuer: https://auth.kube.metalnet.org
+      clientID: argocd
+      clientSecret: $argocd-oidc:client-secret
+      requestedScopes:
+        - openid
+        - email
+        - groups
+      enableUserInfoGroups: true
+      userInfoPath: /api/oidc/userinfo
+  rbac:
+    policy.default: role:readonly
+    policy.csv: |
+      g, admins, role:admin
 
 controller:
   metrics:
