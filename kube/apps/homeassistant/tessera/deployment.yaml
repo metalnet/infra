@@ -22,7 +22,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tessera
-          image: ghcr.io/maxgramser/homeassistant_espscreen:0.4.132@sha256:cde65c54c68c6db2c0a2eec98f136bb9ef5cd1b97571c2be28d58329ba4a740f
+          image: ghcr.io/maxgramser/homeassistant_espscreen:0.4.137@sha256:c4a16a9f0554c8a4a29e0610e5b3f98f826b3ea8899bc2510118d4ba2f099258
           imagePullPolicy: IfNotPresent
           env:
             # Outside the Supervisor: read the token file and bind the page to 127.0.0.1.
