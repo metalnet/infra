@@ -2,6 +2,7 @@
 # Chart 9.18.0 defaults to image 9.18.0; pin the current 9.20.0 image.
 fullname: pgadmin4
 image:
+  repository: dpage/pgadmin4
   tag: "9.20.0"
 
 auth:

@@ -25,6 +25,7 @@ persistence:
 unifiExporter:
   enabled: true
   image:
+    repository: ghcr.io/unpoller/unpoller
     # The chart default is v2.34.0; the UP_* variables it renders (including
     # UP_UNIFI_DEFAULT_API_KEY) are the 5.x ones, so run the version we ran before.
     tag: v5.12.0
