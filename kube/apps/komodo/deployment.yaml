@@ -36,7 +36,7 @@ spec:
       containers:
         - name: core
           # Same image tag the mndev stack runs (ghcr.io/moghtech/komodo-core:2).
-          image: ghcr.io/moghtech/komodo-core:2@sha256:696ccc8a657c7ebb1020ef3adfd4c02e360f11bd9f58867b01adc36c6bd871aa
+          image: ghcr.io/moghtech/komodo-core:2.4.0@sha256:696ccc8a657c7ebb1020ef3adfd4c02e360f11bd9f58867b01adc36c6bd871aa
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
