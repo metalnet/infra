@@ -42,7 +42,7 @@ spec:
       containers:
         - name: mongo
           # Matches the existing mndev MongoDB (v9.0.9) so the dump restores cleanly.
-          image: mongo:9.0.9
+          image: mongo:9.0.9@sha256:798193aa1672bb8afd04afd2d1cca5db88e9f2f4a269215e984fbb9ecebcdee5
           imagePullPolicy: IfNotPresent
           args: ["--quiet", "--wiredTigerCacheSizeGB", "0.25"]
           ports:

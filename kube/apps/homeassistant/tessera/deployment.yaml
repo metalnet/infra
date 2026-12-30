@@ -22,7 +22,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tessera
-          image: ghcr.io/maxgramser/homeassistant_espscreen:0.4.132
+          image: ghcr.io/maxgramser/homeassistant_espscreen:0.4.132@sha256:cde65c54c68c6db2c0a2eec98f136bb9ef5cd1b97571c2be28d58329ba4a740f
           imagePullPolicy: IfNotPresent
           env:
             # Outside the Supervisor: read the token file and bind the page to 127.0.0.1.
@@ -83,7 +83,7 @@ spec:
         # Tessera serves its page on 127.0.0.1:8099 only outside the Supervisor; this forwards
         # the pod's proxy port to it so Traefik can reach the page.
         - name: proxy
-          image: docker.io/alpine/socat:1.8.1.3
+          image: docker.io/alpine/socat:1.8.1.3@sha256:c20bdf9720e300a0bf4995b28f795e45ff76ad1ad154a659e8e5f4e8e91e9ef6
           command:
             - /bin/sh
             - -c

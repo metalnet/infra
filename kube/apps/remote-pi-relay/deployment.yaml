@@ -32,7 +32,7 @@ spec:
     spec:
       containers:
         - name: remote-pi-relay
-          image: jacobmoura7/remote-pi-relay:latest
+          image: jacobmoura7/remote-pi-relay:latest@sha256:7255159041fe32b02a30ba2e09a671fa00783f24c217750cbdf74c5f8b77a7b6
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000

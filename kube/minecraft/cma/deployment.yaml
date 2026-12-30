@@ -56,7 +56,7 @@ spec:
       containers:
         - name: app
           # Released by mshogren/container-minecraft-app's image workflow (semver tag).
-          image: ghcr.io/mshogren/container-minecraft-app:0.13.0
+          image: ghcr.io/mshogren/container-minecraft-app:0.13.0@sha256:0af51da0e6b6d187b1a397afd41d095415d326638e5db6d9aabd6a0eb082a363
           imagePullPolicy: IfNotPresent
           # The image's CMD binds port 80 as root; override to run unprivileged on 8080.
           command:

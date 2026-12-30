@@ -33,7 +33,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: nolongerevil
-          image: ghcr.io/codykociemba/nolongerevil-selfhosted:latest
+          image: ghcr.io/codykociemba/nolongerevil-selfhosted:latest@sha256:84b8f59ee9cb337caa83e6ed3060ecdd07e5ba2ac033988f82606a38d19adf05
           ports:
             - name: device-api
               containerPort: 8000
