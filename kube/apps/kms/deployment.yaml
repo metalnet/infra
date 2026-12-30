@@ -22,7 +22,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: ghcr.io/py-kms-organization/py-kms:python3
+          image: ghcr.io/py-kms-organization/py-kms:python3@sha256:a77dc75e8ae6470dd1d282d44c1a097d9d36ca64de1947af18ed143ee3b071c4
           env:
             - name: TZ
               value: America/Edmonton
