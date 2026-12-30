@@ -36,3 +36,16 @@ spec:
       - unifi
     snapshotVolumes: true
     snapshotMoveData: true
+---
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: komodo-backup
+  namespace: velero
+spec:
+  schedule: "0 3 * * *"
+  template:
+    includedNamespaces:
+      - komodo
+    snapshotVolumes: true
+    snapshotMoveData: true
