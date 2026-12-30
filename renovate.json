@@ -6,5 +6,8 @@
   ],
   "argocd": {
     "managerFilePatterns": ["/kube/.+\\.yaml$/"]
+  },
+  "kubernetes": {
+    "managerFilePatterns": ["/kube/.+\\.ya?ml$/"]
   }
 }
