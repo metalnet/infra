@@ -3,6 +3,7 @@
 # come from the sealed `authelia-secrets` Secret via *_FILE envs; the users
 # file comes from the sealed `authelia-users` Secret.
 image:
+  repository: ghcr.io/authelia/authelia
   tag: "4.39.28"
 
 versionOverride: "4.39.28"
