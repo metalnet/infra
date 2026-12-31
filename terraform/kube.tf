@@ -29,10 +29,21 @@ variable "nodes" {
   type = list(object({
     hostname = string
     nodename = string
-    cores    = number
-    memory   = number
-    ip       = string
-    mac      = string
+    # CPU cores, and the CPU usage limit (Proxmox cpulimit; 0 = no limit).
+    cores     = number
+    cpu_limit = number
+    memory    = number
+    ip        = string
+    mac       = string
+    # Optional Proxmox start/shutdown order (qm set --startup). Omitted means
+    # no explicit order; order counts from 0 (lower starts first), up_delay is
+    # the wait in seconds before the next VM is started, down_delay is the
+    # shutdown timeout in seconds.
+    startup = optional(object({
+      order      = optional(number, -1)
+      up_delay   = optional(number, -1)
+      down_delay = optional(number, -1)
+    }))
   }))
 }
 
@@ -89,7 +100,19 @@ resource "proxmox_virtual_environment_vm" "talos" {
   bios            = "ovmf"
   cpu {
     cores = each.value.cores
+    limit = each.value.cpu_limit
     type  = "host"
+  }
+  dynamic "startup" {
+    for_each = (
+      each.value.startup != null &&
+      (each.value.startup.order >= 0 || each.value.startup.up_delay >= 0 || each.value.startup.down_delay >= 0)
+    ) ? [each.value.startup] : []
+    content {
+      order      = startup.value.order
+      up_delay   = startup.value.up_delay
+      down_delay = startup.value.down_delay
+    }
   }
   memory {
     dedicated = each.value.memory
