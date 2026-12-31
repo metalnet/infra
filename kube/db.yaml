@@ -11,6 +11,8 @@ spec:
   source:
     repoURL: https://github.com/metalnet/infra.git
     path: kube/db
+    directory:
+      exclude: "{cloudnativepg.yaml,pgadmin4.yaml}"
     targetRevision: HEAD
   destination:
     server: https://kubernetes.default.svc
