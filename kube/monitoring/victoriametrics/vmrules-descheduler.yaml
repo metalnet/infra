@@ -10,10 +10,10 @@ spec:
     - name: metalnet-descheduler
       interval: 1m
       rules:
-        # The descheduler runs with --dry-run: it increments pods_evicted_total{result="success"}
-        # when it decides a pod should be evicted, but does not evict it. This alert surfaces
-        # those decisions. If --dry-run is ever turned off, the same rule reports real evictions.
-        - alert: DeschedulerWouldEvict
+        # The descheduler runs live: pods_evicted_total{result="success"} counts pods it
+        # actually evicted (dry-run disabled). This alert surfaces those evictions; each one is
+        # rate-limited to 1 pod per node per cycle by maxNoOfPodsToEvictPerNode.
+        - alert: DeschedulerEvicted
           expr: >-
             sum by (strategy, namespace, node) (
               increase(descheduler_pods_evicted_total{result="success"}[15m])
@@ -22,10 +22,9 @@ spec:
             severity: info
             category: capacity
           annotations:
-            summary: "descheduler picked pods to evict from {{ $labels.node }} ({{ $labels.namespace }})"
+            summary: "descheduler evicted a pod from {{ $labels.node }} ({{ $labels.namespace }})"
             description: >-
-              The descheduler's {{ $labels.strategy }} strategy decided
+              The descheduler's {{ $labels.strategy }} strategy evicted
               {{ printf "%.0f" $value }} pod(s) in namespace {{ $labels.namespace }} on node
-              {{ $labels.node }} should be evicted. It runs with --dry-run, so nothing was
-              evicted; this is what a real run would do. Check its log for the pod names and
-              reasons.
+              {{ $labels.node }}; the scheduler will place them elsewhere. Check its log for the
+              pod names and reasons.
