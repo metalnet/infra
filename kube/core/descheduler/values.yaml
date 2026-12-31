@@ -1,9 +1,8 @@
 # Kubernetes descheduler (kubernetes-sigs/descheduler), running continuously in a Deployment
 # (required for the chart's Service + ServiceMonitor; a CronJob pod is too short-lived to be
-# scraped). Every deschedulingInterval it evaluates the policy; the normal scheduler then places
-# whichever pods it evicts. Currently in dry-run: it decides and logs candidates, and increments
-# descheduler_pods_evicted_total, but evicts nothing. The alert in
-# kube/monitoring/victoriametrics/vmrules-descheduler.yaml reports those decisions.
+# scraped). Every deschedulingInterval it evaluates the policy and evicts the chosen pods (real
+# evictions, rate-limited to one per node per cycle); the normal scheduler then places them.
+# The alert in kube/monitoring/victoriametrics/vmrules-descheduler.yaml reports those evictions.
 
 kind: Deployment
 deschedulingInterval: 10m
@@ -21,7 +20,7 @@ resources:
 
 cmdOptions:
   v: 3
-  dry-run: true
+  dry-run: false
 
 # Service (headless, port 10258) and ServiceMonitor (https, insecureSkipVerify) expose the
 # metrics to the cluster's monitoring stack (VictoriaMetrics operator converts the
