@@ -1,0 +1,37 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: mnbot-jobs
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: monitoring
+spec:
+  groups:
+    - name: mnbot-jobs
+      interval: 1m
+      rules:
+        # The chart's KubeJobFailed selects kube_job_failed, which does not exist here (0 series).
+        # kube_job_status_failed does exist, and on 2026-12-13 its six series were exactly the
+        # velero kopia maintenance Jobs.
+        #
+        # Only the newest run per namespace counts. Velero keeps three finished Jobs per
+        # namespace for two to three hours (no TTL), so a plain `> 0` would keep firing after a
+        # single failure even once the next hourly run had succeeded. With the newest-run match,
+        # a newer success clears it by itself.
+        - alert: KopiaMaintenanceJobFailed
+          expr: >-
+            kube_job_status_failed{job_name=~".*-kopia-maintain-job-.*"} > 0
+            and on(namespace, job_name)
+            (kube_job_created{job_name=~".*-kopia-maintain-job-.*"}
+             == max by (namespace) (kube_job_created{job_name=~".*-kopia-maintain-job-.*"}))
+          for: 5m
+          labels:
+            severity: warning
+            category: backup
+          annotations:
+            summary: 'kopia maintenance job {{ $labels.job_name }} failed'
+            description: >-
+              The most recent kopia maintenance run in namespace {{ $labels.namespace }} failed
+              ({{ $labels.job_name }}). It repeats hourly, so this clears by itself once a newer
+              run succeeds; if it stays firing, backups for that namespace are not being
+              maintained.
